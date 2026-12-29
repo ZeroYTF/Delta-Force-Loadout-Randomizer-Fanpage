@@ -1,52 +1,30 @@
 # Delta Force Loadout Randomizer 🎲
 
-Fanpage dedicada a **Delta Force** con un generador aleatorio de equipamiento.  
-Un proyecto simple, minimalista y con estilo propio.  
+**[Abrir la página / Open the page](https://zeroytf.github.io/Delta-Force-Loadout-Randomizer-Fanpage/)**
+
+Fanpage de **Delta Force** que arma un loadout al azar. Al día con la temporada 12, Aurora.
+
+## Qué hace
+- 🎰 Sortea operador, arma, casco, chaleco, rig y mochila
+- 🔒 Bloquea casillas y gira solo lo demás
+- 🎯 Un reto al azar en cada giro
+- 🎚️ Filtros por clase de operador y tipo de arma, y equipo rojo opcional
+- 🔗 Comparte un enlace que abre el mismo loadout
+- 🕘 Guarda los últimos 5 giros
+- 🌗 Tema oscuro y claro, en español e inglés, con música
+
+## Cómo actualizarla
+- **Operadores, armas y equipo:** `data.js` (las instrucciones están al inicio del archivo)
+- **Retos y textos:** `texts.js`
+- **Diseño:** `style.css`
 
 ---
 
-## 🔥 Caracteristicas
-- 🎰 Randomizer de operador, arma, casco y chaleco  
-- 🌗 Cambio entre tema oscuro y claro  
-- 🎵 Música de fondo con opción de pausar o silenciar  
-- ⚡ Diseño minimalista con estética personalizada  
-- 📱 Enlaces directos a redes sociales  
+A **Delta Force** fan page that rolls a random loadout: operator, weapon, helmet, vest, chest rig and backpack, plus a challenge. Lock slots, filter by class or weapon type, and share a link to your loadout. In English and Spanish.
 
 ---
 
-## 🌌 Creado por Zero
-Este proyecto es parte de una fanpage personal.  
-Código y diseño pensados para la comunidad.  
+## 🌌 Creado por Zero / Created by Zero
+[YouTube](https://www.youtube.com/@ZeroYTDF) | [TikTok](https://www.tiktok.com/@yeik.br) | [Twitch](https://www.twitch.tv/yeikollb)
 
----
-
-## 🌍 Conecta conmigo
-- [YouTube](https://www.youtube.com/@ZeroYTDF)  
-- [TikTok](https://www.tiktok.com/@yeik.br)  
-- [Twitch](https://www.twitch.tv/yeikollb)  
-#Delta Force Loadout Randomizer 🎲
-
-Fan page dedicated to **Delta Force** with a random loadout generator.
-A simple, minimalist project with its own style.
-
----
-
-## 🔥 Features
-- 🎰 Operator, weapon, helmet, and vest randomizer
-- 🌗 Switch between dark and light themes
-- 🎵 Background music with pause or mute options
-- ⚡ Minimalist design with custom aesthetics
-- 📱 Direct links to social media
-
----
-
-## 🌌 Created by Zero
-This project is part of a personal fan page.
-Code and design designed with the community in mind.
-
----
-
-## 🌍 Connect with me
-- [YouTube](https://www.youtube.com/@ZeroYTDF)
-- [TikTok](https://www.tiktok.com/@yeik.br)
-- [Twitch](https://www.twitch.tv/yeikollb)
+Página no oficial. Las imágenes y los nombres del juego son de Team Jade y vienen de su [sitio oficial](https://www.playdeltaforce.com/events/hq/).

@@ -1,451 +1,87 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Delta Force Loadout Randomizer — Zero</title>
-  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delta Force Loadout Randomizer by Zero</title>
+  <meta name="description" content="Random Delta Force loadouts: operator, weapon, helmet, vest, chest rig, backpack and a challenge for your squad.">
+  <meta name="theme-color" content="#07110d">
+  <meta property="og:title" content="Delta Force Loadout Randomizer">
+  <meta property="og:description" content="Spin a random operator, weapon and gear, with a challenge for your squad.">
+  <meta property="og:image" content="https://zeroytf.github.io/Delta-Force-Loadout-Randomizer-Fanpage/assets/bg-dark.webp">
+  <meta property="og:url" content="https://zeroytf.github.io/Delta-Force-Loadout-Randomizer-Fanpage/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/logo-z.webp" type="image/webp">
+  <link rel="preload" href="assets/fonts/saira-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <style>
-    :root {
-      --bg: #0b0b0f;
-      --panel: #12131a;
-      --neon: #16ff86;
-      --neon-soft: #16ff8622;
-      --text: #e7f5ee;
-      --muted: #9aa7a1;
-      --accent: #1fe394;
-      --shadow: 0 0 20px #16ff8633, inset 0 0 40px #16ff861a;
-
-      --bg-image: url("assets/bg-dark.png");
-    }
-    [data-theme="light"] {
-      --bg: #f3f4f6;
-      --panel: #ffffff;
-      --text: #1a1c1b;
-      --muted: #555;
-      --neon: #009f5f;
-      --accent: #00c980;
-
-      --bg-image: url("assets/bg-light.png");
-    }
-    *{box-sizing:border-box}
-    html,body{height:100%}
-    body{
-      margin:0;
-      font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;
-
-      background-color: var(--bg);
-      background-image: var(--bg-image);
-      background-repeat: no-repeat;
-      background-position: center center;
-      background-size: cover;
-      background-attachment: fixed;
-
-      color:var(--text);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding:24px;
-    }
-    .app{width:min(1100px,100%);}
-    .header{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px}
-    .brand{display:flex; align-items:center; gap:12px}
-    .logo{
-      width:48px;
-      height:48px;
-      border-radius:12px;
-      border:1px solid var(--neon);
-      box-shadow:0 0 12px #16ff8644;
-      display:block;
-      object-fit:contain;
-    }
-    .title h1{font-size:20px;margin:0; letter-spacing:.2px}
-    .title p{margin:0;color:var(--muted);font-size:12px}
-    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-    .card{
-      background:linear-gradient(180deg, var(--panel) 0%, #0e1014 100%);
-      border:1px solid #1b2b23; border-radius:18px; padding:14px;
-      box-shadow:var(--shadow); position:relative; overflow:hidden; min-height:280px;
-    }
-    .card h3{margin:0 0 10px 2px; font-size:13px; color:var(--muted); letter-spacing:.25px}
-    .reel{ height:220px; border-radius:12px; background:#0b1210; display:grid; place-items:center; overflow:hidden; border:1px solid #1b2b23; }
-    .slot-window{width:100%; height:100%; position:relative;}
-    .slot-strip{ position:absolute; left:0; top:0; width:100%; }
-    .item{ display:grid; place-items:center; height:220px; }
-    .item img{max-width:96%; max-height:96%; object-fit:contain; filter:drop-shadow(0 6px 16px #000000aa)}
-    .actions{display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; align-items:center;}
-    .btn{ background:linear-gradient(135deg,#0e1412,#0a0f0d); border:1px solid #163b2c; color:var(--text); padding:12px 16px; border-radius:14px; cursor:pointer; font-weight:700; letter-spacing:.2px; transition:transform .08s ease}
-    .btn.primary{border-color:#21f09a; background:radial-gradient(120px 80px at 30% 20%, #13251e 0%, #0b1210 60%);}
-    .btn:hover{transform:translateY(-1px)}
-    .small{font-size:12px; color:var(--muted)}
-    .result{margin-top:18px; border:1px dashed #1b2b23; padding:12px 14px; border-radius:12px; background:#0c110f}
-    .result b{color:#bfffe4}
-    .footer{margin-top:18px; display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--muted); font-size:12px}
-    .socials a{margin:0 6px; color:var(--neon); text-decoration:none; font-size:20px}
-    .controls{display:flex; gap:12px; align-items:center;}
-    @media (max-width: 900px){ .grid{grid-template-columns:repeat(2,1fr)} }
-    @media (max-width: 520px){ .grid{grid-template-columns:1fr} }
-
-    /* ESTADOS DEL BOTÓN RED */
-    #btn-toggle-red.on{
-      border-color:#21f09a;
-      background:radial-gradient(120px 80px at 30% 20%, #13251e 0%, #0b1210 60%);
-      box-shadow:0 0 10px #16ff8626, inset 0 0 20px #16ff861a;
-    }
-    #btn-toggle-red.off{
-      border-color:#5a1c1c;
-      background:radial-gradient(120px 80px at 30% 20%, #261416 0%, #12090b 60%);
-      box-shadow:0 0 10px #ff274026, inset 0 0 20px #ff27401a;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app">
-    <div class="header">
-      <div class="brand">
-        <img class="logo" src="assets/logo-z.png" alt="Zero Logo">
-        <div class="title">
-          <h1>Delta Force Loadout Randomizer</h1>
-          <p>Dark + Neon style • by Zero</p>
-        </div>
+    <header class="header">
+      <img class="logo" src="assets/logo-z.webp" width="52" height="52" alt="Zero">
+      <div class="title">
+        <h1>Delta Force Loadout Randomizer</h1>
+        <p data-i18n="byline"></p>
       </div>
       <div class="controls">
-        <button id="btn-theme" class="btn">🌙</button>
-        <button id="btn-music" class="btn">▶️</button>
-        <button id="btn-mute" class="btn">🔇</button>
+        <button id="btn-lang" class="icon-btn" type="button"></button>
+        <button id="btn-theme" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
+        <button id="btn-music" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
+        <button id="btn-mute" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
       </div>
-    </div>
-    <div class="grid">
-      <div class="card" id="card-operator">
-        <h3>Operator</h3>
-        <div class="reel"><div class="slot-window"><div class="slot-strip" id="strip-operator"></div></div></div>
+    </header>
+
+    <main>
+      <!-- script.js crea aquí las casillas -->
+      <section class="grid" id="grid"></section>
+      <p class="sr-only" id="announce" aria-live="polite"></p>
+
+      <section class="challenge" id="challenge">
+        <p><span class="challenge-label" data-i18n="challenge"></span> <span id="challenge-text"></span></p>
+        <button id="btn-challenge" class="icon-btn" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+      </section>
+
+      <div class="actions">
+        <button class="btn primary" id="btn-spin" type="button"></button>
+        <button class="btn" id="btn-red" type="button"><span class="dot"></span><span id="red-text"></span></button>
+        <button class="btn" id="btn-filters" type="button" aria-expanded="false" aria-controls="filters"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span data-i18n="filters"></span><span id="filter-count"></span></button>
+        <button class="btn" id="btn-share" type="button"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> <span data-i18n="share"></span></button>
       </div>
-      <div class="card" id="card-weapon">
-        <h3>Weapon</h3>
-        <div class="reel"><div class="slot-window"><div class="slot-strip" id="strip-weapon"></div></div></div>
-      </div>
-      <div class="card" id="card-helmet">
-        <h3>Helmet</h3>
-        <div class="reel"><div class="slot-window"><div class="slot-strip" id="strip-helmet"></div></div></div>
-      </div>
-      <div class="card" id="card-vest">
-        <h3>Vest</h3>
-        <div class="reel"><div class="slot-window"><div class="slot-strip" id="strip-vest"></div></div></div>
-      </div>
-    </div>
-    <div class="actions">
-      <button class="btn primary" id="btn-spin">Generate Loadout 🎰</button>
-      <button class="btn off" id="btn-toggle-red">🚫 Excluding Red Equipment</button>
-      <span class="small">Tip: press again for a new combination.</span>
-    </div>
-    <div class="result" id="result"></div>
-    <div class="footer">
-      <div class="small">⚠️ Fanpage — unofficial, for entertainment only.</div>
-      <div class="socials">
-        <a href="https://www.youtube.com/@ZeroYTDF" target="_blank"><i class="fab fa-youtube"></i></a>
-        <a href="https://www.tiktok.com/@yeik.br" target="_blank"><i class="fab fa-tiktok"></i></a>
-        <a href="https://www.twitch.tv/yeikollb" target="_blank"><i class="fab fa-twitch"></i></a>
-      </div>
-    </div>
+
+      <section class="panel" id="filters" hidden>
+        <div class="filter-row"><h2 data-i18n="operatorClass"></h2><div class="chips" id="chips-operator"></div></div>
+        <div class="filter-row"><h2 data-i18n="weaponType"></h2><div class="chips" id="chips-weapon"></div></div>
+        <div class="filter-row"><h2 data-i18n="include"></h2>
+          <div class="chips">
+            <button class="chip" type="button" data-setting="bags" data-i18n="rigAndBackpack"></button>
+            <button class="chip" type="button" data-setting="challenge" data-i18n="challenges"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="history" hidden>
+        <h2 data-i18n="history"></h2>
+        <ol id="history-list"></ol>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p data-i18n="disclaimer"></p>
+      <nav class="socials">
+        <a href="https://www.youtube.com/@ZeroYTDF" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube" aria-hidden="true"></i></a>
+        <a href="https://www.tiktok.com/@yeik.br" target="_blank" rel="noopener" aria-label="TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
+        <a href="https://www.twitch.tv/yeikollb" target="_blank" rel="noopener" aria-label="Twitch"><i class="fab fa-twitch" aria-hidden="true"></i></a>
+      </nav>
+    </footer>
   </div>
 
-  <audio id="bg-music" loop>
-    <source src="assets/old-habits.mp3" type="audio/mpeg">
-  </audio>
+  <div class="toast" id="toast" role="status"></div>
+  <audio id="bg-music" src="assets/old-habits.mp3" loop preload="none"></audio>
 
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-
-  <script>
-    /* === LISTAS ROJAS (en minúsculas) === */
-    const redWeapons = ["awm"]; 
-    const redHelmets = ["h70"];
-    const redVests   = ["ha-2"];
-
-    /* Estado: incluir rojos o no */
-    let includeRed = false;
-
-    /* Datos */
-    const operators = [
-      { name: 'Tempest', image: 'assets/Tempest.png' },
-      { name: 'Dwolf', image: 'assets/Dwolf.png' },
-      { name: 'Luna', image: 'assets/Luna.png' },
-      { name: 'Nox', image: 'assets/Nox.png' },
-      { name: 'Shepherd', image: 'assets/Shepherd.png' },
-      { name: 'Sineva', image: 'assets/Sineva.png' },
-      { name: 'Stinger', image: 'assets/Stinger.png' },
-      { name: 'Toxic', image: 'assets/Toxic.png' },
-      { name: 'Uluru', image: 'assets/Uluru.png' },
-      { name: 'Vyron', image: 'assets/Vyron.png' },
-      { name: 'Hackclaw', image: 'assets/Hackclaw.png' }
-    ];
-    const weapons = [
-      { name: 'AKM', image: 'assets/Akm.png' },
-      { name: 'K416', image: 'assets/K416.png' },
-      { name: '93R', image: 'assets/93R.png' },
-      { name: 'Aks-74', image: 'assets/Aks-74.png' },
-      { name: 'Bow', image: 'assets/Bow.png' },
-      { name: 'Ash12', image: 'assets/Ash12.png' },
-      { name: 'As-Val', image: 'assets/As-Val.png' },
-      { name: 'Aug', image: 'assets/Aug.png' },
-      { name: 'Awm', image: 'assets/Awm.png' },
-      { name: 'Bizon', image: 'assets/Bizon.png' },
-      { name: 'Car-15', image: 'assets/Car-15.png' },
-      { name: 'Ci-19', image: 'assets/Ci-19.png' },
-      { name: 'DesertEagle', image: 'assets/DesertEagle.png' },
-      { name: 'Doublebarrel', image: 'assets/Doublebarrel.png' },
-      { name: 'G3', image: 'assets/G3.png' },
-      { name: 'G17', image: 'assets/G17.png' },
-      { name: 'G18', image: 'assets/G18.png' },
-      { name: 'K437', image: 'assets/K437.png' },
-      { name: 'Kc17', image: 'assets/Kc17.png' },
-      { name: 'M4A1', image: 'assets/M4A1.png' },
-      { name: 'M7', image: 'assets/M7.png' },
-      { name: 'M14', image: 'assets/M14.png' },
-      { name: 'M16A4', image: 'assets/M16A4.png' },
-      { name: 'M249', image: 'assets/M249.png' },
-      { name: 'M250', image: 'assets/M250.png' },
-      { name: 'm700', image: 'assets/m700.png' },
-      { name: 'M870', image: 'assets/M870.png' },
-      { name: 'M1014', image: 'assets/M1014.png' },
-      { name: 'M1911', image: 'assets/M1911.png' },
-      { name: 'Mini-14', image: 'assets/Mini-14.png' },
-      { name: 'Mp5', image: 'assets/Mp5.png' },
-      { name: 'Mp7', image: 'assets/Mp7.png' },
-      { name: 'P90', image: 'assets/P90.png' },
-      { name: 'Pkm', image: 'assets/Pkm.png' },
-      { name: 'Psg-1', image: 'assets/Psg-1.png' },
-      { name: 'Ptr-32', image: 'assets/Ptr-32.png' },
-      { name: 'Qbz-95-1', image: 'assets/Qbz-95-1.png' },
-      { name: 'Qcq171', image: 'assets/Qcq171.png' },
-      { name: 'Qjb-201', image: 'assets/Qjb-201.png' },
-      { name: 'Qsz-92g', image: 'assets/Qsz-92g.png' },
-      { name: 'Revolver.357', image: 'assets/Revolver.357.png' },
-      { name: 'S12k', image: 'assets/S12k.png' },
-      { name: 'Scar-H', image: 'assets/Scar-H.png' },
-      { name: 'Sg552', image: 'assets/Sg552.png' },
-      { name: 'Sks', image: 'assets/Sks.png' },
-      { name: 'Smg-45', image: 'assets/Smg-45.png' },
-      { name: 'Sr3m', image: 'assets/Sr3m.png' },
-      { name: 'Sr9', image: 'assets/Sr9.png' },
-      { name: 'Sr-25', image: 'assets/Sr-25.png' },
-      { name: 'Sv-98', image: 'assets/Sv-98.png' },
-      { name: 'Svd', image: 'assets/Svd.png' },
-      { name: 'Uzi', image: 'assets/Uzi.png' },
-      { name: 'Vector', image: 'assets/Vector.png' },
-      { name: 'Vityaz', image: 'assets/Vityaz.png' },
-      { name: 'Vss', image: 'assets/Vss.png' }
-    ];
-    const helmets = [
-      { name: 'Cap', image: 'assets/Cap.png' },
-      { name: 'Boonie', image: 'assets/Boonie.png' },
-      { name: 'D6', image: 'assets/D6.png' },
-      { name: 'Das', image: 'assets/Das.png' },
-      { name: 'Dich', image: 'assets/Dich.png' },
-      { name: 'Dich-1', image: 'assets/Dich-1.png' },
-      { name: 'Dro', image: 'assets/Dro.png' },
-      { name: 'Gn', image: 'assets/Gn.png' },
-      { name: 'Gt1', image: 'assets/Gt1.png' },
-      { name: 'H01', image: 'assets/H01.png' },
-      { name: 'H07', image: 'assets/H07.png' },
-      { name: 'H09', image: 'assets/H09.png' },
-      { name: 'H70', image: 'assets/H70.png' },
-      { name: 'Mask-1', image: 'assets/Mask-1.png' },
-      { name: 'Mc', image: 'assets/Mc.png' },
-      { name: 'Mc201', image: 'assets/Mc201.png' },
-      { name: 'Mhs', image: 'assets/Mhs.png' },
-      { name: 'NocturnGn', image: 'assets/NocturneGn.png' },
-      { name: 'Retro', image: 'assets/Retro.png' },
-      { name: 'Riot', image: 'assets/Riot.png' },
-      { name: 'Security', image: 'assets/Security.png' },
-      { name: 'Steel', image: 'assets/Steel.png' },
-      { name: 'Vsgn', image: 'assets/Vsgn.png' }
-    ];
-    const vests = [
-      { name: 'Assault', image: 'assets/Assault.png' },
-      { name: 'Basic', image: 'assets/Basic.png' },
-      { name: 'Dt-Avs', image: 'assets/Dt-Avs.png' },
-      { name: 'Elite', image: 'assets/Elite.png' },
-      { name: 'Fs', image: 'assets/Fs.png' },
-      { name: 'Ha-2', image: 'assets/Ha-2.png' },
-      { name: 'Hmp', image: 'assets/Hmp.png' },
-      { name: 'Ht', image: 'assets/Ht.png' },
-      { name: 'Hvk', image: 'assets/Hvk.png' },
-      { name: 'Hvk-2', image: 'assets/Hvk-2.png' },
-      { name: 'Light', image: 'assets/Light.png' },
-      { name: 'Mk2', image: 'assets/Mk2.png' },
-      { name: 'Motorcycle', image: 'assets/Motorcycle.png' },
-      { name: 'Nylon', image: 'assets/Nylon.png' },
-      { name: 'SecurityBody', image: 'assets/Securitybody.png' },
-      { name: 'Shooter', image: 'assets/Shooter.png' },
-      { name: 'Standard', image: 'assets/Standard.png' },
-      { name: 'Tg', image: 'assets/Tg.png' },
-      { name: 'Tg-H', image: 'assets/Tg-H.png' },
-      { name: 'Universal', image: 'assets/Universal.png' },
-      { name: 'Warrior', image: 'assets/Warrior.png' },
-      { name: 'Heavy', image: 'assets/Heavy.png' }
-    ];
-
-    /* Helpers */
-    function filterItems(list, redList) {
-      if (includeRed) return list;
-      return list.filter(item => !redList.includes(item.name.toLowerCase()));
-    }
-
-    function buildStrip(el, items){
-      // Reinicia posición para evitar saltos visuales si estaba en medio de un spin
-      el.style.transition = 'none';
-      el.style.transform = 'translateY(0px)';
-
-      el.innerHTML = '';
-      const list = [...items, ...items, ...items];
-      list.forEach(({image, name})=>{
-        const node=document.createElement('div');
-        node.className='item';
-        node.innerHTML=`<img alt="${name}" src="${image}"/>`;
-        el.appendChild(node);
-      });
-      el.style.height = `${list.length * 220}px`;
-    }
-
-    function spinTo(el, items, index, duration=1600){
-      const itemH=220;
-      const cycles=2+Math.floor(Math.random()*2);
-      const targetRow=cycles*items.length+index;
-      const targetY=-targetRow*itemH;
-      el.style.transition=`transform ${duration}ms cubic-bezier(.2,.9,.1,1)`;
-      el.style.transform=`translateY(${targetY}px)`;
-      return new Promise(res=>setTimeout(()=>{
-        el.style.transition='none';
-        el.style.transform=`translateY(${-index*itemH}px)`;
-        res();
-      },duration+20));
-    }
-
-    /* Refs a strips */
-    const stripOp   = document.getElementById('strip-operator');
-    const stripWeap = document.getElementById('strip-weapon');
-    const stripHelm = document.getElementById('strip-helmet');
-    const stripVest = document.getElementById('strip-vest');
-
-    /* Listas activas (filtradas) que SIEMPRE se usan para render y spin */
-    let weapList = [];
-    let helmList = [];
-    let vestList = [];
-
-    function refreshActiveLists(){
-      weapList = filterItems(weapons, redWeapons);
-      helmList = filterItems(helmets, redHelmets);
-      vestList = filterItems(vests, redVests);
-    }
-
-    function rebuildAllStrips(){
-      buildStrip(stripOp,   operators);
-      buildStrip(stripWeap, weapList);
-      buildStrip(stripHelm, helmList);
-      buildStrip(stripVest, vestList);
-    }
-
-    /* Botón Red: texto + color según estado */
-    function updateRedButton(){
-      const b = document.getElementById('btn-toggle-red');
-      b.classList.remove('on','off');
-      if(includeRed){
-        b.classList.add('on');
-        b.textContent = '✅ Including Red Equipment';
-      } else {
-        b.classList.add('off');
-        b.textContent = '🚫 Excluding Red Equipment';
-      }
-    }
-
-    /* Inicialización */
-    refreshActiveLists();
-    rebuildAllStrips();
-    updateRedButton();
-
-    const result = document.getElementById('result');
-    const btn    = document.getElementById('btn-spin');
-
-    function celebrateOnceCentered(){
-      if (!window.confetti) return;
-      const grid = document.querySelector('.grid') || document.body;
-      const rect = grid.getBoundingClientRect();
-      const x = (rect.left + rect.width / 2) / window.innerWidth;
-      const y = (rect.top  + rect.height / 2) / window.innerHeight;
-
-      confetti({
-        particleCount: 28,
-        startVelocity: 55,
-        spread: 70,
-        ticks: 90,
-        scalar: 0.9,
-        origin: { x, y }
-      });
-    }
-
-    async function spinAll(){
-      btn.disabled = true;
-      btn.textContent = 'Rolling… 🎲';
-
-      // Usar SIEMPRE las listas activas (coinciden con lo que está renderizado)
-      const iOp   = Math.floor(Math.random()*operators.length);
-      const iWeap = Math.floor(Math.random()*weapList.length);
-      const iHelm = Math.floor(Math.random()*helmList.length);
-      const iVest = Math.floor(Math.random()*vestList.length);
-
-      await Promise.all([
-        spinTo(stripOp,  operators, iOp,  1400),
-        spinTo(stripWeap,weapList,  iWeap,1600),
-        spinTo(stripHelm,helmList,  iHelm,1750),
-        spinTo(stripVest,vestList,  iVest,1900),
-      ]);
-
-      result.innerHTML =
-        `<div><b>Operator:</b> ${operators[iOp].name} | <b>Weapon:</b> ${weapList[iWeap].name} | <b>Helmet:</b> ${helmList[iHelm].name} | <b>Vest:</b> ${vestList[iVest].name}</div>`;
-
-      btn.disabled = false;
-      btn.textContent = 'Generate Loadout 🎰';
-
-      celebrateOnceCentered();
-    }
-
-    document.getElementById('btn-spin').addEventListener('click', spinAll);
-    setTimeout(spinAll, 600);
-
-    /* Tema */
-    document.getElementById('btn-theme').addEventListener('click',()=>{
-      if(document.body.dataset.theme==='light'){document.body.dataset.theme='';}
-      else{document.body.dataset.theme='light';}
-    });
-
-    /* Música */
-    const music    = document.getElementById('bg-music');
-    const btnMusic = document.getElementById('btn-music');
-    const btnMute  = document.getElementById('btn-mute');
-
-    btnMusic.addEventListener('click',()=>{
-      if(music.paused){music.play();btnMusic.textContent='⏸️';}
-      else{music.pause();btnMusic.textContent='▶️';}
-    });
-    btnMute.addEventListener('click',()=>{
-      music.muted=!music.muted;
-      btnMute.textContent=music.muted?'🔈':'🔇';
-    });
-
-    /* Toggle Red */
-    document.getElementById("btn-toggle-red").addEventListener("click", () => {
-      includeRed = !includeRed;
-      updateRedButton();
-      refreshActiveLists();
-      rebuildAllStrips();
-      // Opcional: hace un spin rápido para mostrar el cambio
-      // spinAll();
-    });
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="texts.js" defer></script>
+  <script src="script.js" defer></script>
 </body>
 </html>
-
-
-
-
