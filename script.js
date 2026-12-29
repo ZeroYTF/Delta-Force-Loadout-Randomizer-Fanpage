@@ -3,7 +3,7 @@
   data.js: objetos y mapas. challenges.js: retos. texts.js: textos.
   effects.js: fondo, sonidos y efectos. official.js: contraseñas diarias y builds oficiales.
 */
-const SLOTS = ['operator', 'weapon', 'helmet', 'vest', 'rig', 'backpack'];
+const SLOTS = ['operator', 'weapon', 'ammo', 'helmet', 'vest', 'rig', 'backpack'];
 const BAGS = ['rig', 'backpack'];
 const GEAR = { low: [1, 2], mid: [3, 4], high: [5, 6] };
 const RED = 6;
@@ -27,8 +27,8 @@ const settings = {
   lang: navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en',
   theme: 'dark', sounds: true, mode: 'solo',
   motion: null, // null: según el sistema; 'full' u 'off': lo que eligió la persona
-  red: false, bags: true, build: true, map: true, challenge: true,
-  operator: [], weapon: [], source: [], price: [], gear: [], level: [], // filtros elegidos; vacío = todo
+  red: false, bags: true, ammo: true, build: true, map: true, challenge: true,
+  operator: [], weapon: [], source: [], price: [], bullet: [], gear: [], level: [], // filtros elegidos; vacío = todo
   players: ['', '', ''],
   ...load('df-settings', {})
 };
@@ -39,15 +39,38 @@ const record = { streak: 0, best: 0, ...load('df-record', {}) };
 const t = () => TEXTS[settings.lang];
 const nameOf = item => typeof item.name === 'string' ? item.name : item.name[settings.lang];
 const find = (slot, id) => LOADOUT[slot].find(item => item.id === id);
-const activeSlots = () => settings.bags ? SLOTS : SLOTS.filter(slot => !BAGS.includes(slot));
+const isActive = slot => slot === 'ammo' ? settings.ammo : settings.bags || !BAGS.includes(slot);
+const activeSlots = () => SLOTS.filter(isActive);
 const isSquad = () => settings.mode === 'squad';
 
 let spinning = false;
 let challenge = { index: 0, owner: null }; // owner: jugador al que le toca, en escuadra
 let marked = null;                         // 'won' o 'lost' si ya se marcó el reto
 
+/* Balas que usa un arma. Los niveles se sortean parejo, aunque un color tenga más balas que otro */
+const bulletsFor = weapon => LOADOUT.ammo.filter(item => item.weapons.includes(weapon.id));
+const bulletText = item => `${t().color[item.tier]}, ${t().ammoLevel} ${item.tier}`;
+function pickAmmo(weapon, { keepTier, current, random } = {}) {
+  let options = bulletsFor(weapon);
+  if (keepTier) { // color bloqueado: el mismo, o el más parecido que use el arma
+    const distance = item => Math.abs(item.tier - keepTier);
+    const closest = Math.min(...options.map(distance));
+    options = options.filter(item => distance(item) === closest);
+  } else {
+    const chosen = options.filter(item => settings.bullet.includes(String(item.tier)));
+    const noRed = options.filter(item => item.tier !== RED);
+    if (chosen.length && !random) options = chosen;
+    else if ((!settings.red || random) && noRed.length) options = noRed;
+    const others = options.filter(item => item !== current);
+    if (others.length) options = others;
+  }
+  const tier = pick([...new Set(options.map(item => item.tier))], random);
+  return pick(options.filter(item => item.tier === tier), random);
+}
+
 /* Objetos que pueden salir en una casilla con los filtros actuales */
-function pool(slot) {
+function pool(slot, weapon) {
+  if (slot === 'ammo') return weapon ? bulletsFor(weapon) : LOADOUT.ammo;
   const available = LOADOUT[slot].filter(item => !item.off);
   if (slot === 'map') return available;
   const filtered = available.filter(item => {
@@ -135,8 +158,9 @@ function renderSlot(board, slot, reveal = false) {
   const el = board.slots[slot], item = board.current[slot], isLocked = board.locked.has(slot);
   const isSpinning = el.classList.contains('spinning');
   const type = item?.type && !isSpinning && t().type[item.type];
-  el.querySelector('.label').textContent = type || t().slot[slot];
-  const name = item && !isSpinning ? nameOf(item) : '';
+  const isAmmo = slot === 'ammo' && item && !isSpinning;
+  el.querySelector('.label').textContent = isAmmo ? nameOf(item) : type || t().slot[slot];
+  const name = isAmmo ? bulletText(item) : item && !isSpinning ? nameOf(item) : '';
   (reveal ? scramble : setText)(el.querySelector('.slot-name'), name);
   el.classList.toggle('locked', isLocked);
   const lock = el.querySelector('.lock'), reroll = el.querySelector('.reroll');
@@ -225,7 +249,7 @@ function loadImage(src) {
 /* ---------- Giro ---------- */
 async function spinSlot({ board, slot, item, duration }) {
   const el = board.slots[slot], strip = el.querySelector('.strip');
-  const count = isSquad() ? 13 : 20, options = pool(slot);
+  const count = isSquad() ? 13 : 20, options = pool(slot, board.current.weapon);
   const candidates = Array.from({ length: count }, () => pick(options));
   await Promise.race([Promise.all([item, ...candidates].map(x => loadImage(x.image))), wait(1500)]);
   // Con internet lento, completa la tira con cualquier imagen que ya esté lista
@@ -264,16 +288,26 @@ function roll(targets, preset) {
   const taken = new Set(activeBoards()
     .filter(board => board.current.operator && !targets.some(x => x.board === board && x.slot === 'operator'))
     .map(board => board.current.operator));
+  const weapons = new Map(); // el arma va antes que sus balas
   return targets.map(({ board, slot }) => {
+    if (slot === 'ammo') {
+      const weapon = weapons.get(board) || board.current.weapon, { current } = board;
+      const item = preset?.ammo || pickAmmo(weapon, { current: current.ammo, keepTier: board.locked.has('ammo') && current.ammo?.tier });
+      return { board, slot, item, duration: durationOf(board, slot, targets.length) };
+    }
     const options = pool(slot);
     const free = options.filter(item => !taken.has(item));
     const fresh = free.filter(item => item !== board.current[slot]);
     const item = preset?.[slot] || pick(fresh.length ? fresh : free.length ? free : options);
     if (slot === 'operator') taken.add(item);
-    const order = slot === 'map' ? 6 : SLOTS.indexOf(slot);
-    const duration = targets.length === 1 ? 1700 : isSquad() ? 1700 + Math.max(0, board.index) * 480 + order * 150 : 1700 + order * 300;
-    return { board, slot, item, duration };
+    if (slot === 'weapon') weapons.set(board, item);
+    return { board, slot, item, duration: durationOf(board, slot, targets.length) };
   });
+}
+function durationOf(board, slot, count) {
+  const order = slot === 'map' ? SLOTS.length : SLOTS.indexOf(slot);
+  if (count <= 2) return 1700 + (slot === 'ammo' && count === 2 ? 400 : 0);
+  return isSquad() ? 1700 + Math.max(0, board.index) * 480 + order * 130 : 1700 + order * 270;
 }
 
 /* only: girar solo esas casillas. preset: resultado ya decidido (loadout del día) */
@@ -282,7 +316,10 @@ async function spin({ only, preset } = {}) {
     ...activeBoards().flatMap(board => activeSlots().map(slot => ({ board, slot }))),
     ...(settings.map ? [{ board: shared, slot: 'map' }] : [])
   ];
-  const targets = only || everything.filter(({ board, slot }) => !board.locked.has(slot));
+  let targets = only || everything.filter(({ board, slot }) => !board.locked.has(slot));
+  // Si cambia el arma cambian sus balas; con el candado puesto se conserva el color
+  if (settings.ammo) targets = targets.flatMap(target =>
+    target.slot === 'weapon' && !targets.some(x => x.board === target.board && x.slot === 'ammo') ? [target, { board: target.board, slot: 'ammo' }] : [target]);
   if (spinning || !targets.length) return;
   spinning = true;
   if (location.hash) window.history.replaceState(null, '', location.pathname + location.search);
@@ -318,7 +355,11 @@ async function spin({ only, preset } = {}) {
   if (red || !only) confettiBurst(red);
 }
 function fillHidden() {
-  for (const board of activeBoards()) for (const slot of SLOTS) if (!board.current[slot]) show(board, slot, pick(pool(slot)));
+  for (const board of activeBoards()) for (const slot of SLOTS) {
+    if (slot === 'ammo' ? !board.current.ammo?.weapons.includes(board.current.weapon.id) : !board.current[slot]) {
+      show(board, slot, slot === 'ammo' ? pickAmmo(board.current.weapon) : pick(pool(slot)));
+    }
+  }
   if (!shared.current.map) show(shared, 'map', pick(pool('map')));
 }
 
@@ -333,9 +374,10 @@ function daily() {
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
   const preset = {};
-  for (const slot of [...SLOTS, 'map']) preset[slot] = pick(LOADOUT[slot].filter(item => !item.off && item.tier !== RED), random);
-  const possible = CHALLENGES.filter(item => !item.squad && item.build === undefined && suits(item, { current: preset }));
+  for (const slot of [...SLOTS, 'map']) if (slot !== 'ammo') preset[slot] = pick(LOADOUT[slot].filter(item => !item.off && item.tier !== RED), random);
+  const possible = CHALLENGES.filter(item => !item.squad && item.build === undefined && item.ammo === undefined && !item.bullet && suits(item, { current: preset }));
   preset.challenge = CHALLENGES.indexOf(pick(possible, random));
+  preset.ammo = pickAmmo(preset.weapon, { random });
   if (isSquad()) set('mode', 'solo');
   boards[0].locked.clear();
   shared.locked.clear();
@@ -350,13 +392,15 @@ const suits = (item, { current, build }) =>
   (!item.op || item.op.includes(current.operator.id)) &&
   (!item.weapon || item.weapon.includes(current.weapon.type)) &&
   (!item.auto || current.weapon.auto) &&
+  (item.ammo === undefined || item.ammo === settings.ammo) &&
+  (!item.bullet || (settings.ammo && item.bullet.includes(current.ammo?.tier))) &&
   (item.build === undefined || item.build === Boolean(build));
 
 /* Jugador al que le sirve el reto; -1 si no le sirve a nadie */
 function ownerOf(item) {
   return activeBoards().findIndex(board => suits(item, board));
 }
-const isPersonal = item => Boolean(item.op || item.weapon || item.auto || item.build !== undefined);
+const isPersonal = item => Boolean(item.op || item.weapon || item.auto || item.bullet || item.build !== undefined);
 const fits = item => (!item.squad || isSquad()) && ownerOf(item) >= 0;
 
 function newChallenge() {
@@ -404,13 +448,15 @@ const snapshot = () => ({
   boards: activeBoards().map(({ current, build }) => ({ ...Object.fromEntries(SLOTS.map(slot => [slot, current[slot].id])), build: build?.code })),
   map: shared.current.map.id, challenge: challenge.index
 });
-const isValid = entry => [1, SQUAD_SIZE].includes(entry?.boards?.length) && entry.boards.every(ids => ids && SLOTS.every(slot => find(slot, ids[slot])));
+// Los enlaces y giros de antes no traían balas
+const isValid = entry => [1, SQUAD_SIZE].includes(entry?.boards?.length) && entry.boards.every(ids => ids && SLOTS.every(slot => slot === 'ammo' || find(slot, ids[slot])));
 
 function showEntry(entry) {
   settings.mode = entry.boards.length > 1 ? 'squad' : 'solo';
   entry.boards.forEach((ids, i) => {
     for (const slot of SLOTS) {
-      show(boards[i], slot, find(slot, ids[slot]));
+      const saved = find(slot, ids[slot]), { weapon } = boards[i].current;
+      show(boards[i], slot, slot === 'ammo' && !saved?.weapons.includes(weapon.id) ? pickAmmo(weapon) : saved);
       replay(boards[i].slots[slot], 'landed');
     }
     const build = settings.build && Official.find(ids.build);
@@ -439,6 +485,7 @@ function renderHistory() {
     const squad = entry.boards.length > 1;
     for (const ids of entry.boards) for (const slot of squad ? ['operator', 'weapon'] : activeSlots()) {
       const item = find(slot, ids[slot]), img = document.createElement('img');
+      if (!item) continue;
       img.className = `thumb${slot === 'weapon' ? ' wide' : ''}`;
       img.dataset.tier = item.tier || 0;
       img.src = item.image;
@@ -466,7 +513,7 @@ function describe() {
   const lines = activeBoards().flatMap(board => [
     ...(isSquad() ? [`${playerName(board.index)}:`] : []),
     ...activeSlots().flatMap(slot => [
-      `${t().slot[slot]}: ${nameOf(board.current[slot])}`,
+      `${t().slot[slot]}: ${slot === 'ammo' ? `${bulletText(board.current.ammo)} (${nameOf(board.current.ammo)})` : nameOf(board.current[slot])}`,
       ...(slot === 'weapon' && board.build ? [`${t().build}: ${Official.codeText(board.build, settings.lang)}`] : [])
     ])
   ]);
@@ -622,7 +669,7 @@ async function drawImage() {
       text(nameOf(item), x + 14, y + 58, 18, { max: w - 126, lines: 4 });
       return;
     }
-    text(item.type ? t().type[item.type] : t().slot[slot], x + 16, y + h - info + 25, 17, { weight: 400, color: '#a9a9b5', max: w - 32 });
+    text(item.sub || (item.type ? t().type[item.type] : t().slot[slot]), x + 16, y + h - info + 25, 17, { weight: 400, color: '#a9a9b5', max: w - 32 });
     text(nameOf(item), x + 16, y + h - info + (big ? 60 : 53), big ? 32 : 20, { weight: big ? 700 : 600, max: w - 32 });
   };
 
@@ -646,24 +693,32 @@ async function drawImage() {
   text('Yeik', 134, 70, 36, { weight: 700 });
   text('Delta Force Loadout Randomizer', 134, 100, 21, { weight: 400, color: '#a9a9b5' });
 
-  const slots = activeSlots(), gear = slots.slice(2);
+  const slots = activeSlots(), gear = slots.filter(slot => !['operator', 'weapon', 'ammo'].includes(slot));
+  const dot = (item, x, y) => { ctx.fillStyle = colors[item.tier] || '#77778a'; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill(); };
   if (isSquad()) {
     for (const [i, board] of boards.entries()) {
       const x = 40 + i * 513, w = 493;
       text(playerName(i), x, 160, 26, { color: '#c39bff', max: w });
-      await box(board.current.operator, 'operator', x, 176, 205, 300, true);
-      await box(board.current.weapon, 'weapon', x + 215, 176, w - 215, 300, true);
+      const top = settings.ammo ? 250 : 300;
+      await box(board.current.operator, 'operator', x, 176, 205, top, true);
+      await box(board.current.weapon, 'weapon', x + 215, 176, w - 215, top, true);
+      if (settings.ammo) {
+        dot(board.current.ammo, x + 12, 454);
+        text(`${bulletText(board.current.ammo)}. ${nameOf(board.current.ammo)}`, x + 32, 461, 20, { max: w - 36 });
+      }
       const gw = (w - 10) / 2, gh = gear.length > 2 ? 142 : 294;
       for (const [k, slot] of gear.entries()) await box(board.current[slot], slot, x + (k % 2) * (gw + 10), 486 + Math.floor(k / 2) * (gh + 10), gw, gh);
     }
   } else {
     const { current } = boards[0], gw = (1120 - (gear.length - 1) * 14) / gear.length;
     await box(current.operator, 'operator', 40, 136, 386, 644, true);
-    await box(current.weapon, 'weapon', 440, 136, 1120, 330, true);
+    const wide = settings.ammo ? 836 : 1120;
+    await box(current.weapon, 'weapon', 440, 136, wide, 330, true);
+    if (settings.ammo) await box({ ...current.ammo, name: bulletText(current.ammo), sub: nameOf(current.ammo) }, 'ammo', 440 + wide + 14, 136, 270, 330);
     if (boards[0].build) {
       ctx.textAlign = 'right';
-      text(`${t().build}: ${boards[0].build.name}`, 1540, 409, 17, { weight: 400, color: '#a9a9b5', max: 700 });
-      text(boards[0].build.code, 1540, 442, 24, { color: '#c39bff', max: 700 });
+      text(`${t().build}: ${boards[0].build.name}`, 420 + wide, 409, 17, { weight: 400, color: '#a9a9b5', max: wide - 330 });
+      text(boards[0].build.code, 420 + wide, 442, 24, { color: '#c39bff', max: wide - 330 });
       ctx.textAlign = 'left';
     }
     for (const [k, slot] of gear.entries()) await box(current[slot], slot, 440 + k * (gw + 14), 480, gw, 300);
@@ -712,6 +767,7 @@ const FILTERS = {
   weapon: { values: [...new Set(LOADOUT.weapon.map(item => item.type))], label: value => t().type[value] },
   source: { values: Official.sources, label: value => value === 'poach' ? 'Poach' : t().officialBuilds },
   price: { values: Official.prices, label: value => t().type[value] },
+  bullet: { values: ['1', '2', '3', '4', '5', '6'], label: value => t().color[value] },
   gear: { values: Object.keys(GEAR), label: value => t().type[value] },
   level: { values: ['1', '2', '3'], label: value => t().level[value] }
 };
@@ -777,13 +833,14 @@ function render() {
   $('red-text').textContent = settings.red ? t().redOn : t().redOff;
   $('boards').classList.toggle('squad', isSquad());
   $('boards').classList.toggle('no-bags', !settings.bags);
+  $('boards').classList.toggle('no-ammo', !settings.ammo);
   for (const board of boards) {
     board.el.hidden = !activeBoards().includes(board);
     board.input.hidden = !isSquad();
     board.input.value = settings.players[board.index];
     board.input.placeholder = `${t().player} ${board.index + 1}`;
     board.input.setAttribute('aria-label', `${t().playerName} ${board.index + 1}`);
-    for (const slot of BAGS) board.slots[slot].hidden = !settings.bags;
+    for (const slot of SLOTS) board.slots[slot].hidden = !isActive(slot);
     for (const slot of SLOTS) renderSlot(board, slot);
     renderBuild(board);
   }
@@ -829,8 +886,7 @@ document.querySelectorAll('[data-setting]').forEach(el =>
   el.addEventListener('click', () => {
     if (spinning) return;
     set(el.dataset.setting, !settings[el.dataset.setting]);
-    if (el.dataset.setting !== 'build') return;
-    boards.forEach(board => { if (board.current.weapon) chooseBuild(board); });
+    if (el.dataset.setting === 'build') boards.forEach(board => { if (board.current.weapon) chooseBuild(board); });
     if (!fits(CHALLENGES[challenge.index])) newChallenge();
   }));
 $('btn-motion').addEventListener('click', () => {

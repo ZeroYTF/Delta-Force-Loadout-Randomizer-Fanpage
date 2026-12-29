@@ -117,7 +117,9 @@ h1 a:hover { text-decoration: underline; }
 
 /* ---------- Casillas ---------- */
 .boards { perspective: 1400px; }
-.slot[data-slot="weapon"] { grid-area: 1 / 2 / 2 / 6; }
+.slot[data-slot="weapon"] { grid-area: 1 / 2 / 2 / 5; }
+.slot[data-slot="ammo"] { grid-area: 1 / 5 / 2 / 6; }
+.no-ammo .slot[data-slot="weapon"] { grid-area: 1 / 2 / 2 / 6; }
 .grid { display: grid; gap: 10px; grid-template-columns: 1.4fr repeat(4, 1fr); grid-template-rows: clamp(212px, 29vh, 320px) clamp(196px, 26vh, 290px); }
 .slot { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--panel); border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out, box-shadow .4s; animation: enter .7s calc(var(--i) * 70ms) var(--ease) backwards; }
 .slot::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--tier); }
@@ -165,7 +167,14 @@ h1 a:hover { text-decoration: underline; }
 .lock[aria-pressed="true"] i { animation: pop .4s var(--ease); }
 
 /* ---------- Build del arma ---------- */
-.build { position: relative; z-index: 3; grid-area: 1 / 3 / 2 / 6; align-self: end; display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; margin: 0 12px 10px 0; transition: opacity .25s; }
+/* El color de la bala, con su punto */
+[data-slot="ammo"] .slot-name { font-size: 19px; font-weight: 700; }
+[data-slot="ammo"] .slot-name::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 8px; border-radius: 50%; background: var(--tier); }
+[data-slot="ammo"].spinning .slot-name::before { display: none; }
+[data-slot="ammo"] .cell { padding: 26px 30px 20px 18px; }
+
+.build { position: relative; z-index: 3; grid-area: 1 / 3 / 2 / 5; align-self: end; display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; margin: 0 12px 10px 0; transition: opacity .25s; }
+.no-ammo .build { grid-area: 1 / 3 / 2 / 6; }
 .build-text { min-width: 0; margin-right: 8px; text-align: right; }
 .build strong, .build .label { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .build strong { font-size: 17px; font-weight: 600; line-height: 1.25; }
@@ -184,13 +193,22 @@ h1 a:hover { text-decoration: underline; }
 .player:focus { outline: 0; border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet); }
 .squad .grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 172px; gap: 8px; }
 .squad .slot[data-slot="operator"] { grid-row: auto; grid-column: auto; }
-.squad .slot[data-slot="weapon"] { grid-area: auto; }
+.squad .slot[data-slot="weapon"], .squad.no-ammo .slot[data-slot="weapon"] { grid-area: auto; }
+/* En escuadra y en celular las balas van en una tira de lado a lado */
+.squad .slot[data-slot="ammo"] { grid-area: auto; grid-column: span 2; flex-direction: row; height: 62px; min-height: 0; }
+.squad .slot[data-slot="ammo"] .reel { flex: 0 0 100px; }
+.squad .slot[data-slot="ammo"] .cell { padding: 6px; }
+.squad .slot[data-slot="ammo"] .slot-info { flex: 1; min-height: 0; padding-right: 84px; }
+.squad .slot[data-slot="ammo"] .slot-tools { flex-direction: row; top: 12px; }
 .squad .build { grid-area: auto; grid-column: span 2; align-self: stretch; margin: 0; padding: 6px 6px 6px 12px; background: var(--panel); border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
 .squad .build-text { flex: 1; text-align: left; }
 .squad .build strong { font-size: 15px; }
 .squad .slot[data-slot="operator"], .squad .slot[data-slot="weapon"] { height: 230px; }
-.squad .grid { grid-template-rows: 230px 58px; }
-.squad .grid:has(.build[hidden]) { grid-template-rows: 230px; }
+.squad .grid { grid-template-rows: 230px 58px 62px; }
+.squad .grid:has(.build[hidden]) { grid-template-rows: 230px 62px; }
+.squad.no-ammo .grid { grid-template-rows: 230px 58px; }
+.squad.no-ammo .grid:has(.build[hidden]) { grid-template-rows: 230px; }
+.squad.no-ammo .build { grid-area: auto; grid-column: span 2; }
 .squad .slot[data-slot="helmet"], .squad .slot[data-slot="vest"] { grid-column: auto; }
 .squad .cell { padding: 10px; }
 .squad [data-slot="weapon"] .cell { padding: 10px 34px 10px 10px; }
@@ -305,6 +323,7 @@ h1 a:hover { text-decoration: underline; }
 
 /* ---------- Pantallas medianas y celulares ---------- */
 @media (max-width: 1080px) {
+  [data-slot="ammo"] .slot-name { font-size: 16px; }
   .codes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .crafts { grid-template-columns: 1fr 1fr; }
   .challenge { flex-direction: column; align-items: stretch; gap: 10px; }
@@ -324,8 +343,13 @@ h1 a:hover { text-decoration: underline; }
   .grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; gap: 8px; }
   .slot { height: 206px; }
   .slot[data-slot="operator"] { grid-row: auto; grid-column: span 2; height: 272px; }
-  .slot[data-slot="weapon"] { grid-area: auto; grid-column: span 2; height: 192px; }
-  .build { grid-area: auto; grid-column: span 2; margin: 0; padding: 8px 8px 8px 12px; background: var(--panel); border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
+  .slot[data-slot="weapon"], .no-ammo .slot[data-slot="weapon"] { grid-area: auto; grid-column: span 2; height: 192px; }
+  .slot[data-slot="ammo"] { grid-area: auto; grid-column: span 2; flex-direction: row; height: 66px; }
+  .slot[data-slot="ammo"] .reel { flex: 0 0 110px; }
+  .slot[data-slot="ammo"] .cell { padding: 6px; }
+  .slot[data-slot="ammo"] .slot-info { flex: 1; min-height: 0; padding-right: 84px; }
+  .slot:not([data-slot="operator"], [data-slot="weapon"], [data-slot="map"])[data-slot="ammo"] .slot-tools { flex-direction: row; top: 14px; }
+  .build, .no-ammo .build { grid-area: auto; grid-column: span 2; margin: 0; padding: 8px 8px 8px 12px; background: var(--panel); border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
   .build-text { flex: 1; text-align: left; }
   .no-bags .slot[data-slot="helmet"], .no-bags .slot[data-slot="vest"] { grid-column: auto; }
   .slot-info { min-height: 60px; padding: 6px 10px 10px; }

@@ -9,6 +9,8 @@
   weapon  solo sale con estos tipos de arma: rifle, smg, marksman, sniper, lmg, shotgun, pistol, special
   auto    true: solo sale si el arma puede cambiar entre automático y semiautomático
   squad   true: solo sale en modo escuadra
+  ammo    true: solo sale si las balas están en el sorteo; false: solo si no están
+  bullet  solo sale con balas de estos niveles, por ejemplo [1, 2]
   build   true: solo sale si te tocó una build; false: solo si no te tocó
   Sin condiciones, sirve para cualquier loadout.
 
@@ -23,7 +25,7 @@ const CHALLENGES = [
   { level: 1, en: 'Go back and loot the first operator you take down', es: 'Regresa a lootear al primer operador que derribes' },
   { level: 1, en: 'Reload only while in cover', es: 'Recarga solo cuando estés a cubierto' },
   { level: 2, en: 'Never shoot first', es: 'Nunca dispares primero' },
-  { level: 2, en: 'Use only level 3 ammo or lower', es: 'Usa solo munición de nivel 3 o menor' },
+  { level: 2, ammo: false, en: 'Use only level 3 ammo or lower', es: 'Usa solo munición de nivel 3 o menor' },
   { level: 2, en: 'Swap your weapon with the first operator you take down', es: 'Cambia tu arma por la del primer operador que derribes' },
   { level: 2, en: 'Put nothing in your safe box', es: 'No guardes nada en la caja segura' },
   { level: 2, en: 'Do not repair your armor during the raid', es: 'No repares tu armadura durante la partida' },
@@ -103,5 +105,10 @@ const CHALLENGES = [
   { level: 1, build: true, en: 'Use the exact build. No swapping attachments', es: 'Usa la build exacta, sin cambiar ni un accesorio' },
   { level: 2, build: true, en: 'Extract with more value than your build cost', es: 'Extrae con más valor de lo que costó tu build' },
   { level: 3, build: true, en: 'Take down two operators with this build and extract', es: 'Derriba a dos operadores con esta build y extrae' },
-  { level: 3, build: true, en: 'Do not lose this build for three raids in a row', es: 'No pierdas esta build en tres partidas seguidas' }
+  { level: 3, build: true, en: 'Do not lose this build for three raids in a row', es: 'No pierdas esta build en tres partidas seguidas' },
+
+  /* --- Con las balas que te tocaron --- */
+  { level: 1, ammo: true, en: 'Use only the ammo color you rolled, even if you find better', es: 'Usa solo el color de bala que te tocó, aunque encuentres mejores' },
+  { level: 3, bullet: [1, 2], en: 'Take someone down with your gray or green ammo', es: 'Derriba a alguien con tus balas grises o verdes' },
+  { level: 2, bullet: [5, 6], en: 'Use up all your gold or red ammo before you extract', es: 'Gasta todas tus balas doradas o rojas antes de extraer' }
 ];

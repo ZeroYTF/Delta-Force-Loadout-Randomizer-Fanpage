@@ -5,7 +5,7 @@
 Fanpage de **Delta Force** que arma un loadout al azar para ti o para tu escuadra. Al día con la temporada 12, Aurora.
 
 ## Qué hace
-- 🎰 Sortea operador, arma, casco, chaleco, rig, mochila y mapa
+- 🎰 Sortea operador, arma, color de bala según el arma, casco, chaleco, rig, mochila y mapa
 - 👥 Modo solo o escuadra de tres, sin repetir operador
 - 🎯 Retos según el operador y el arma que te toquen, con racha y récord
 - 🔫 Una build para tu arma, de la página oficial o de [Poach](https://www.deltaforce.build/poach), con su código para copiar

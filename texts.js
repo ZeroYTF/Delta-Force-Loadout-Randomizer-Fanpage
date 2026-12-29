@@ -38,7 +38,8 @@ const TEXTS = {
     imageSaved: 'Image saved', imageFailed: 'Could not create the image. Try again.',
     lock: 'Lock', unlock: 'Unlock', reroll: 'Spin only this', player: 'Player', playerName: 'Player name',
     language: 'Cambiar a español', theme: 'Switch theme', music: 'Music', sounds: 'Sound effects',
-    slot: { operator: 'Operator', weapon: 'Weapon', helmet: 'Helmet', vest: 'Vest', rig: 'Chest rig', backpack: 'Backpack', map: 'Map' },
+    slot: { operator: 'Operator', weapon: 'Weapon', ammo: 'Ammo', helmet: 'Helmet', vest: 'Vest', rig: 'Chest rig', backpack: 'Backpack', map: 'Map' },
+    color: { 1: 'Gray', 2: 'Green', 3: 'Blue', 4: 'Purple', 5: 'Gold', 6: 'Red' }, ammoLevel: 'level', ammoColor: 'Ammo color', ammoToggle: 'Ammo',
     type: {
       assault: 'Assault', engineer: 'Engineer', support: 'Support', recon: 'Recon',
       rifle: 'Rifle', smg: 'SMG', marksman: 'Marksman rifle', sniper: 'Sniper rifle', lmg: 'Machine gun', shotgun: 'Shotgun', pistol: 'Pistol', special: 'Special',
@@ -84,7 +85,8 @@ const TEXTS = {
     imageSaved: 'Imagen guardada', imageFailed: 'No se pudo crear la imagen. Inténtalo otra vez.',
     lock: 'Bloquear', unlock: 'Desbloquear', reroll: 'Girar solo esto', player: 'Jugador', playerName: 'Nombre del jugador',
     language: 'Switch to English', theme: 'Cambiar tema', music: 'Música', sounds: 'Efectos de sonido',
-    slot: { operator: 'Operador', weapon: 'Arma', helmet: 'Casco', vest: 'Chaleco', rig: 'Rig', backpack: 'Mochila', map: 'Mapa' },
+    slot: { operator: 'Operador', weapon: 'Arma', ammo: 'Balas', helmet: 'Casco', vest: 'Chaleco', rig: 'Rig', backpack: 'Mochila', map: 'Mapa' },
+    color: { 1: 'Gris', 2: 'Verde', 3: 'Azul', 4: 'Morada', 5: 'Dorada', 6: 'Roja' }, ammoLevel: 'nivel', ammoColor: 'Color de bala', ammoToggle: 'Balas',
     type: {
       assault: 'Asalto', engineer: 'Ingeniero', support: 'Apoyo', recon: 'Reconocimiento',
       rifle: 'Fusil', smg: 'Subfusil', marksman: 'Fusil de tirador', sniper: 'Francotirador', lmg: 'Ametralladora', shotgun: 'Escopeta', pistol: 'Pistola', special: 'Especial',
