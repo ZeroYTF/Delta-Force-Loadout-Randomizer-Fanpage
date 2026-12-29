@@ -2,29 +2,31 @@
 
 **[Abrir la página / Open the page](https://zeroytf.github.io/Delta-Force-Loadout-Randomizer-Fanpage/)**
 
-Fanpage de **Delta Force** que arma un loadout al azar. Al día con la temporada 12, Aurora.
+Fanpage de **Delta Force** que arma un loadout al azar para ti o para tu escuadra. Al día con la temporada 12, Aurora.
 
 ## Qué hace
-- 🎰 Sortea operador, arma, casco, chaleco, rig y mochila
-- 🔒 Bloquea casillas y gira solo lo demás
-- 🎯 Un reto al azar en cada giro
-- 🎚️ Filtros por clase de operador y tipo de arma, y equipo rojo opcional
-- 🔗 Comparte un enlace que abre el mismo loadout
-- 🕘 Guarda los últimos 5 giros
-- 🌗 Tema oscuro y claro, en español e inglés, con música
+- 🎰 Sortea operador, arma, casco, chaleco, rig, mochila y mapa
+- 👥 Modo solo o escuadra de tres, sin repetir operador
+- 🎯 Retos según el operador y el arma que te toquen, con racha y récord
+- 🔒 Bloquea casillas o gira solo una
+- 🎚️ Filtros por clase, tipo de arma, nivel de equipo y nivel de reto
+- 🖼️ Guarda el resultado como imagen o comparte un enlace que abre lo mismo
+- 🌗 Tema oscuro y claro, español e inglés, música y sonidos
 
 ## Cómo actualizarla
-- **Operadores, armas y equipo:** `data.js` (las instrucciones están al inicio del archivo)
-- **Retos y textos:** `texts.js`
-- **Diseño:** `style.css`
+Cada archivo trae sus instrucciones al inicio.
+- **Operadores, armas, equipo y mapas:** `data.js`
+- **Retos:** `challenges.js`
+- **Textos:** `texts.js`
+- **Colores y diseño:** `style.css`
 
 ---
 
-A **Delta Force** fan page that rolls a random loadout: operator, weapon, helmet, vest, chest rig and backpack, plus a challenge. Lock slots, filter by class or weapon type, and share a link to your loadout. In English and Spanish.
+A **Delta Force** fan page that rolls a random loadout, a map and a challenge that fits what you got, solo or for a squad of three. In English and Spanish.
 
 ---
 
-## 🌌 Creado por Zero / Created by Zero
-[YouTube](https://www.youtube.com/@ZeroYTDF) | [TikTok](https://www.tiktok.com/@yeik.br) | [Twitch](https://www.twitch.tv/yeikollb)
+## 💜 Creado por Yeik / Created by Yeik
+[YouTube](https://www.youtube.com/@Yeik-exe) | [TikTok](https://www.tiktok.com/@yeik.br) | [Twitch](https://www.twitch.tv/itszerohq)
 
 Página no oficial. Las imágenes y los nombres del juego son de Team Jade y vienen de su [sitio oficial](https://www.playdeltaforce.com/events/hq/).

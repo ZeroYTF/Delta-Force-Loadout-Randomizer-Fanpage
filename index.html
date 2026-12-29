@@ -3,75 +3,101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Delta Force Loadout Randomizer by Zero</title>
-  <meta name="description" content="Random Delta Force loadouts: operator, weapon, helmet, vest, chest rig, backpack and a challenge for your squad.">
-  <meta name="theme-color" content="#07110d">
-  <meta property="og:title" content="Delta Force Loadout Randomizer">
-  <meta property="og:description" content="Spin a random operator, weapon and gear, with a challenge for your squad.">
-  <meta property="og:image" content="https://zeroytf.github.io/Delta-Force-Loadout-Randomizer-Fanpage/assets/bg-dark.webp">
+  <title>Delta Force Loadout Randomizer by Yeik</title>
+  <meta name="description" content="Random Delta Force loadouts for you or your squad: operator, weapon, gear, map and a challenge made for what you get.">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta property="og:title" content="Delta Force Loadout Randomizer by Yeik">
+  <meta property="og:description" content="Spin a loadout, a map and a challenge, solo or with your squad.">
+  <meta property="og:image" content="https://zeroytf.github.io/Delta-Force-Loadout-Randomizer-Fanpage/assets/share.jpg">
   <meta property="og:url" content="https://zeroytf.github.io/Delta-Force-Loadout-Randomizer-Fanpage/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="assets/logo-z.webp" type="image/webp">
+  <link rel="icon" href="assets/yeik.webp" type="image/webp">
   <link rel="preload" href="assets/fonts/saira-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
+  <canvas id="backdrop" aria-hidden="true"></canvas>
+
+  <div class="app" id="app">
     <header class="header">
-      <img class="logo" src="assets/logo-z.webp" width="52" height="52" alt="Zero">
-      <div class="title">
-        <h1>Delta Force Loadout Randomizer</h1>
-        <p data-i18n="byline"></p>
+      <a class="brand" href="https://www.youtube.com/@Yeik-exe" target="_blank" rel="noopener">
+        <img id="avatar" src="assets/yeik.webp" width="54" height="54" alt="Yeik">
+      </a>
+      <h1>Delta Force Loadout Randomizer <a href="https://www.youtube.com/@Yeik-exe" target="_blank" rel="noopener">by Yeik</a></h1>
+      <div class="modes" id="modes">
+        <button type="button" data-mode="solo"><i class="fa-solid fa-user" aria-hidden="true"></i> <span data-i18n="solo"></span></button>
+        <button type="button" data-mode="squad"><i class="fa-solid fa-users" aria-hidden="true"></i> <span data-i18n="squad"></span></button>
       </div>
       <div class="controls">
-        <button id="btn-lang" class="icon-btn" type="button"></button>
+        <button id="btn-music" class="icon-btn" type="button"><i class="fa-solid fa-music" aria-hidden="true"></i></button>
+        <button id="btn-sounds" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
         <button id="btn-theme" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
-        <button id="btn-music" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
-        <button id="btn-mute" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
+        <button id="btn-lang" class="icon-btn" type="button"></button>
       </div>
     </header>
 
     <main>
       <!-- script.js crea aquí las casillas -->
-      <section class="grid" id="grid"></section>
+      <section class="boards" id="boards"></section>
       <p class="sr-only" id="announce" aria-live="polite"></p>
 
-      <section class="challenge" id="challenge">
-        <p><span class="challenge-label" data-i18n="challenge"></span> <span id="challenge-text"></span></p>
-        <button id="btn-challenge" class="icon-btn" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
-      </section>
-
-      <div class="actions">
-        <button class="btn primary" id="btn-spin" type="button"></button>
-        <button class="btn" id="btn-red" type="button"><span class="dot"></span><span id="red-text"></span></button>
-        <button class="btn" id="btn-filters" type="button" aria-expanded="false" aria-controls="filters"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span data-i18n="filters"></span><span id="filter-count"></span></button>
-        <button class="btn" id="btn-share" type="button"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> <span data-i18n="share"></span></button>
-      </div>
-
-      <section class="panel" id="filters" hidden>
-        <div class="filter-row"><h2 data-i18n="operatorClass"></h2><div class="chips" id="chips-operator"></div></div>
-        <div class="filter-row"><h2 data-i18n="weaponType"></h2><div class="chips" id="chips-weapon"></div></div>
-        <div class="filter-row"><h2 data-i18n="include"></h2>
-          <div class="chips">
-            <button class="chip" type="button" data-setting="bags" data-i18n="rigAndBackpack"></button>
-            <button class="chip" type="button" data-setting="challenge" data-i18n="challenges"></button>
+      <section class="mission" id="mission">
+        <div class="map" id="map">
+          <img id="map-image" alt="">
+          <div><span class="label" data-i18n="map"></span><strong id="map-name"></strong></div>
+          <button id="btn-map" class="icon-btn" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+        </div>
+        <div class="challenge" id="challenge">
+          <div class="challenge-body">
+            <span class="label"><span data-i18n="challenge"></span> <span id="challenge-level"></span></span>
+            <p id="challenge-text"></p>
+          </div>
+          <div class="challenge-actions">
+            <button id="btn-challenge" class="icon-btn" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+            <button id="btn-won" class="btn small" type="button"><i class="fa-solid fa-check" aria-hidden="true"></i> <span data-i18n="won"></span></button>
+            <button id="btn-lost" class="btn small" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> <span data-i18n="lost"></span></button>
+            <p class="streak" id="streak"></p>
           </div>
         </div>
       </section>
 
-      <section class="panel" id="history" hidden>
+      <div class="actions">
+        <button class="btn" id="btn-filters" type="button" aria-expanded="false" aria-controls="filters"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span><span data-i18n="filters"></span><span id="filter-count"></span></span></button>
+        <button class="btn" id="btn-red" type="button"><i class="fa-solid fa-gem" aria-hidden="true"></i> <span id="red-text"></span></button>
+        <div class="spin-wrap"><button class="spin" id="btn-spin" type="button"><i class="fa-solid fa-dice" aria-hidden="true"></i> <span id="spin-text"></span></button></div>
+        <button class="btn" id="btn-image" type="button"><i class="fa-solid fa-image" aria-hidden="true"></i> <span data-i18n="saveImage"></span></button>
+        <button class="btn" id="btn-share" type="button"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> <span data-i18n="share"></span></button>
+      </div>
+
+      <div class="drawer" id="drawer" inert>
+        <section class="panel" id="filters">
+          <div class="filter-row"><h2 data-i18n="operatorClass"></h2><div class="chips" id="chips-operator"></div></div>
+          <div class="filter-row"><h2 data-i18n="weaponType"></h2><div class="chips" id="chips-weapon"></div></div>
+          <div class="filter-row"><h2 data-i18n="gearLevel"></h2><div class="chips" id="chips-gear"></div></div>
+          <div class="filter-row"><h2 data-i18n="challengeLevel"></h2><div class="chips" id="chips-level"></div></div>
+          <div class="filter-row"><h2 data-i18n="include"></h2>
+            <div class="chips">
+              <button class="chip" type="button" data-setting="bags" data-i18n="bags"></button>
+              <button class="chip" type="button" data-setting="map" data-i18n="mapToggle"></button>
+              <button class="chip" type="button" data-setting="challenge" data-i18n="challengeToggle"></button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel history" id="history" hidden>
         <h2 data-i18n="history"></h2>
         <ol id="history-list"></ol>
       </section>
     </main>
 
     <footer class="footer">
-      <p data-i18n="disclaimer"></p>
+      <p><span data-i18n="disclaimer"></span> <span class="space-hint" data-i18n="spaceHint"></span></p>
       <nav class="socials">
-        <a href="https://www.youtube.com/@ZeroYTDF" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube" aria-hidden="true"></i></a>
+        <a href="https://www.youtube.com/@Yeik-exe" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube" aria-hidden="true"></i></a>
         <a href="https://www.tiktok.com/@yeik.br" target="_blank" rel="noopener" aria-label="TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
-        <a href="https://www.twitch.tv/yeikollb" target="_blank" rel="noopener" aria-label="Twitch"><i class="fab fa-twitch" aria-hidden="true"></i></a>
+        <a href="https://www.twitch.tv/itszerohq" target="_blank" rel="noopener" aria-label="Twitch"><i class="fab fa-twitch" aria-hidden="true"></i></a>
       </nav>
     </footer>
   </div>
@@ -81,7 +107,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
   <script src="data.js" defer></script>
+  <script src="challenges.js" defer></script>
   <script src="texts.js" defer></script>
+  <script src="effects.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>
