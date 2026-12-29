@@ -28,7 +28,7 @@ const settings = {
   theme: 'dark', sounds: true, mode: 'solo',
   motion: null, // null: según el sistema; 'full' u 'off': lo que eligió la persona
   red: false, bags: true, build: true, map: true, challenge: true,
-  operator: [], weapon: [], price: [], gear: [], level: [], // filtros elegidos; vacío = todo
+  operator: [], weapon: [], source: [], price: [], gear: [], level: [], // filtros elegidos; vacío = todo
   players: ['', '', ''],
   ...load('df-settings', {})
 };
@@ -56,9 +56,9 @@ function pool(slot) {
   });
   const allowed = filtered.filter(item => settings.red || item.tier !== RED);
   const options = allowed.length ? allowed : filtered.length ? filtered : available;
-  if (slot !== 'weapon' || !settings.build || !settings.price.length) return options;
-  const priced = options.filter(item => Official.builds(item, settings.price).length);
-  return priced.length ? priced : options;
+  if (slot !== 'weapon' || !settings.build || !(settings.price.length || settings.source.length)) return options;
+  const withBuild = options.filter(item => Official.builds(item, settings).length);
+  return withBuild.length ? withBuild : options;
 }
 
 /* ---------- Casillas ---------- */
@@ -167,7 +167,7 @@ async function setBuild(board, build, animate) {
   board.buildEl.classList.remove('waiting');
   renderBuild(board, animate);
   const weapon = board.current.weapon, el = board.slots.weapon;
-  const image = build && await loadImage(build.image);
+  const image = build?.image && await loadImage(build.image); // las de Poach no traen imagen
   // Mientras cargaba pudo cambiar el arma, la build o empezar otro giro
   if (board.build !== build || board.current.weapon !== weapon || el.classList.contains('spinning')) return;
   el.querySelector('.strip').replaceChildren(cell({ image: image ? build.image : weapon.image }));
@@ -176,8 +176,8 @@ async function setBuild(board, build, animate) {
 function chooseBuild(board) {
   const weapon = board.current.weapon;
   if (!settings.build || !weapon) return setBuild(board, null);
-  const priced = Official.builds(weapon, settings.price);
-  const options = priced.length ? priced : Official.builds(weapon);
+  const matching = Official.builds(weapon, settings);
+  const options = matching.length ? matching : Official.builds(weapon);
   const others = options.filter(build => build !== board.build);
   return setBuild(board, pick(others.length ? others : options) || null, true);
 }
@@ -188,8 +188,16 @@ function renderBuild(board, animate) {
   el.classList.toggle('empty', !build);
   el.querySelector('strong').textContent = build ? build.name : t().noBuild;
   const tags = build ? Official.tags(build, settings.lang).slice(0, 2).join(', ') : '';
-  el.querySelector('.label').textContent = build ? `${t().cost} ${build.price.toLocaleString('en-US')}. ${t().by} ${build.author}. ${tags}` : '';
-  el.querySelector('.label').title = tags;
+  const label = el.querySelector('.label');
+  label.textContent = '';
+  label.title = tags;
+  if (build) {
+    const link = Official.link(build), author = document.createElement(link ? 'a' : 'span');
+    if (link) Object.assign(author, { href: link, target: '_blank', rel: 'noopener' });
+    author.textContent = build.author;
+    const updated = build.date && `${t().updated} ${new Date(`${build.date}T12:00`).toLocaleDateString(settings.lang, { month: 'short', year: 'numeric' })}`;
+    label.append(build.price ? `${t().cost} ${build.price.toLocaleString('en-US')}. ` : '', `${t().by} `, author, `. ${updated || tags}`);
+  }
   el.querySelector('.copy span').textContent = t().copyCode;
   const other = el.querySelector('.other');
   other.title = t().otherBuild;
@@ -702,6 +710,7 @@ function toast(message, time = 2400) {
 const FILTERS = {
   operator: { values: [...new Set(LOADOUT.operator.map(item => item.type))], label: value => t().type[value] },
   weapon: { values: [...new Set(LOADOUT.weapon.map(item => item.type))], label: value => t().type[value] },
+  source: { values: Official.sources, label: value => value === 'poach' ? 'Poach' : t().officialBuilds },
   price: { values: Official.prices, label: value => t().type[value] },
   gear: { values: Object.keys(GEAR), label: value => t().type[value] },
   level: { values: ['1', '2', '3'], label: value => t().level[value] }

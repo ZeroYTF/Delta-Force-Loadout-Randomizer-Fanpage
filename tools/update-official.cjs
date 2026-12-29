@@ -1,6 +1,7 @@
 /*
   Lee la página oficial de Delta Force como un visitante, sin iniciar sesión, y guarda en official.json:
   las contraseñas diarias, lo que más conviene producir y las builds de armas.
+  También agrega las builds de Poach (ver poach.cjs).
   Lo ejecuta GitHub cada hora (.github/workflows/official.yml).
 
   Uso: node tools/update-official.cjs salida.json [anterior.json]
@@ -9,6 +10,7 @@ const fs = require('fs');
 let playwright;
 try { playwright = require('playwright-core'); } catch { playwright = require('playwright'); }
 
+const { readPoach } = require('./poach.cjs');
 const [output, previousFile] = process.argv.slice(2);
 const HQ = lang => `https://www.playdeltaforce.com/events/hq/${lang === 'en' ? '' : `${lang}/`}`;
 const MAPS = { zero_dam: 'zero-dam', longbow_valley: 'layali-grove', spaceport: 'space-city', bakshe: 'brakkesh', tide_prison: 'tide-prison', az3: 'az3' };
@@ -91,8 +93,18 @@ async function read(browser, lang, withBuilds) {
     }));
     buildsDate = today;
   }
+  // Si la página de Poach falla, se quedan sus builds anteriores y lo demás sigue igual
+  let { poach } = previous;
+  if (poach?.date !== today) {
+    try {
+      const { builds: found, unknown } = await readPoach();
+      if (found.length < (poach?.builds.length || 10) * 0.6) throw new Error(`solo llegaron ${found.length} builds`);
+      poach = { date: today, builds: found };
+      console.log(`Poach: ${found.length} builds. Sin arma clara: ${unknown.join(', ')}`);
+    } catch (error) { console.log(`Poach no se pudo leer: ${error.message}`); }
+  }
   fs.writeFileSync(output, JSON.stringify({
-    checked: now, passwordsSince: changed ? now : previous.passwordsSince, passwords, crafts, buildsDate, guns, tags, builds
+    checked: now, passwordsSince: changed ? now : previous.passwordsSince, passwords, crafts, buildsDate, guns, tags, builds, poach
   }));
   console.log(changed ? 'Contraseñas nuevas:' : 'Mismas contraseñas:', JSON.stringify(passwords), `${builds.length} builds`);
 })().catch(error => { console.error(error.message); process.exit(1); });

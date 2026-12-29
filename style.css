@@ -169,6 +169,7 @@ h1 a:hover { text-decoration: underline; }
 .build-text { min-width: 0; margin-right: 8px; text-align: right; }
 .build strong, .build .label { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .build strong { font-size: 17px; font-weight: 600; line-height: 1.25; }
+.build .label a, .build .label span { display: inline; color: var(--neon); }
 .build.empty strong { font-size: 14px; font-weight: 400; color: var(--muted); }
 .build .btn { flex: none; background: var(--raised); }
 .build .icon-btn { background: var(--raised); }
