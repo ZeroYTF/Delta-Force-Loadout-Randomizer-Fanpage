@@ -8,7 +8,10 @@ Fanpage de **Delta Force** que arma un loadout al azar para ti o para tu escuadr
 - 🎰 Sortea operador, arma, casco, chaleco, rig, mochila y mapa
 - 👥 Modo solo o escuadra de tres, sin repetir operador
 - 🎯 Retos según el operador y el arma que te toquen, con racha y récord
-- 🔒 Bloquea casillas o gira solo una
+- 🔫 Una build oficial para tu arma, con su código para copiar
+- 🔑 Contraseñas diarias y lo que más conviene producir, al día con la página oficial
+- 📅 Loadout del día, igual para todos
+- 🔒 Bloquea casillas y el mapa, o gira solo una
 - 🎚️ Filtros por clase, tipo de arma, nivel de equipo y nivel de reto
 - 🖼️ Guarda el resultado como imagen o comparte un enlace que abre lo mismo
 - 🌗 Tema oscuro y claro, español e inglés, música y sonidos
@@ -19,6 +22,7 @@ Cada archivo trae sus instrucciones al inicio.
 - **Retos:** `challenges.js`
 - **Textos:** `texts.js`
 - **Colores y diseño:** `style.css`
+- **Contraseñas y builds:** se actualizan solas. Cada hora, `.github/workflows/official.yml` lee la página oficial y guarda los datos en la rama `datos`. En la pestaña Actions de GitHub se puede ver o lanzar a mano
 
 ---
 

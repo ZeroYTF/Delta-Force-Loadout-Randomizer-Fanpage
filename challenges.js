@@ -9,6 +9,7 @@
   weapon  solo sale con estos tipos de arma: rifle, smg, marksman, sniper, lmg, shotgun, pistol, special
   auto    true: solo sale si el arma puede cambiar entre automático y semiautomático
   squad   true: solo sale en modo escuadra
+  build   true: solo sale si te tocó una build; false: solo si no te tocó
   Sin condiciones, sirve para cualquier loadout.
 
   Las habilidades salen de la ficha oficial de cada operador. Las granadas de
@@ -35,7 +36,7 @@ const CHALLENGES = [
 
   /* --- Según el arma --- */
   { level: 1, auto: true, en: 'Semi-auto only', es: 'Solo en semiautomático' },
-  { level: 2, weapon: ['rifle', 'smg', 'marksman', 'lmg'], en: 'Use your weapon with no attachments', es: 'Usa tu arma sin ningún accesorio' },
+  { level: 2, weapon: ['rifle', 'smg', 'marksman', 'lmg'], build: false, en: 'Use your weapon with no attachments', es: 'Usa tu arma sin ningún accesorio' },
   { level: 3, weapon: ['rifle', 'smg', 'shotgun', 'pistol'], en: 'Hip fire only, never aim down sights', es: 'Dispara solo desde la cadera, sin apuntar con la mira' },
   { level: 2, weapon: ['sniper'], en: 'Change position after every shot', es: 'Cambia de posición después de cada disparo' },
   { level: 3, weapon: ['sniper'], en: 'Only headshot takedowns count. Get two', es: 'Solo cuentan los derribos a la cabeza. Consigue dos' },
@@ -96,5 +97,11 @@ const CHALLENGES = [
   { level: 2, squad: true, en: 'No voice chat, pings only', es: 'Sin chat de voz, solo marcadores' },
   { level: 2, squad: true, en: 'Only one of you can loot. The others keep watch', es: 'Solo uno puede lootear. Los demás vigilan' },
   { level: 3, squad: true, en: 'All three extract, or it does not count', es: 'Extraen los tres o no cuenta' },
-  { level: 1, squad: true, en: 'The player with the lowest level backpack leads', es: 'Manda quien tenga la mochila de menor nivel' }
+  { level: 1, squad: true, en: 'The player with the lowest level backpack leads', es: 'Manda quien tenga la mochila de menor nivel' },
+
+  /* --- Con la build que te tocó --- */
+  { level: 1, build: true, en: 'Use the exact build. No swapping attachments', es: 'Usa la build exacta, sin cambiar ni un accesorio' },
+  { level: 2, build: true, en: 'Extract with more value than your build cost', es: 'Extrae con más valor de lo que costó tu build' },
+  { level: 3, build: true, en: 'Take down two operators with this build and extract', es: 'Derriba a dos operadores con esta build y extrae' },
+  { level: 3, build: true, en: 'Do not lose this build for three raids in a row', es: 'No pierdas esta build en tres partidas seguidas' }
 ];

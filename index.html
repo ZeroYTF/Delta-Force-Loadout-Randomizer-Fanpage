@@ -32,6 +32,7 @@
       <div class="controls">
         <button id="btn-music" class="icon-btn" type="button"><i class="fa-solid fa-music" aria-hidden="true"></i></button>
         <button id="btn-sounds" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
+        <button id="btn-motion" class="icon-btn" type="button"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
         <button id="btn-theme" class="icon-btn" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
         <button id="btn-lang" class="icon-btn" type="button"></button>
       </div>
@@ -43,11 +44,7 @@
       <p class="sr-only" id="announce" aria-live="polite"></p>
 
       <section class="mission" id="mission">
-        <div class="map" id="map">
-          <img id="map-image" alt="">
-          <div><span class="label" data-i18n="map"></span><strong id="map-name"></strong></div>
-          <button id="btn-map" class="icon-btn" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
-        </div>
+        <!-- script.js agrega aquí el mapa -->
         <div class="challenge" id="challenge">
           <div class="challenge-body">
             <span class="label"><span data-i18n="challenge"></span> <span id="challenge-level"></span></span>
@@ -74,17 +71,33 @@
         <section class="panel" id="filters">
           <div class="filter-row"><h2 data-i18n="operatorClass"></h2><div class="chips" id="chips-operator"></div></div>
           <div class="filter-row"><h2 data-i18n="weaponType"></h2><div class="chips" id="chips-weapon"></div></div>
+          <div class="filter-row"><h2 data-i18n="buildPrice"></h2><div class="chips" id="chips-price"></div></div>
           <div class="filter-row"><h2 data-i18n="gearLevel"></h2><div class="chips" id="chips-gear"></div></div>
           <div class="filter-row"><h2 data-i18n="challengeLevel"></h2><div class="chips" id="chips-level"></div></div>
           <div class="filter-row"><h2 data-i18n="include"></h2>
             <div class="chips">
               <button class="chip" type="button" data-setting="bags" data-i18n="bags"></button>
+              <button class="chip" type="button" data-setting="build" data-i18n="buildToggle"></button>
               <button class="chip" type="button" data-setting="map" data-i18n="mapToggle"></button>
               <button class="chip" type="button" data-setting="challenge" data-i18n="challengeToggle"></button>
             </div>
           </div>
         </section>
       </div>
+
+      <section class="panel today" id="today">
+        <div class="today-head">
+          <h2 data-i18n="today"></h2>
+          <p id="today-status"></p>
+          <button class="btn small" id="btn-daily" type="button"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> <span data-i18n="daily"></span></button>
+        </div>
+        <div id="today-data" hidden>
+          <h3 data-i18n="passwords"></h3>
+          <div class="codes" id="codes"></div>
+          <h3 data-i18n="crafts"></h3>
+          <ul class="crafts" id="crafts"></ul>
+        </div>
+      </section>
 
       <section class="panel history" id="history" hidden>
         <h2 data-i18n="history"></h2>
@@ -110,6 +123,7 @@
   <script src="challenges.js" defer></script>
   <script src="texts.js" defer></script>
   <script src="effects.js" defer></script>
+  <script src="official.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>

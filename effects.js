@@ -1,5 +1,24 @@
 /* Fondo animado, sonidos y efectos. La lógica del sorteo está en script.js. */
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- Cuánto movimiento mostrar ----------
+   full: todo. soft: gira la ruleta, pero sin sacudidas, destellos ni confeti. off: nada.
+   Si el sistema pide menos movimiento se empieza en soft; el botón de la varita lo cambia. */
+const Motion = (() => {
+  const system = matchMedia('(prefers-reduced-motion: reduce)');
+  let choice = null;
+  const listeners = [];
+  const level = () => choice || (system.matches ? 'soft' : 'full');
+  const apply = () => { document.documentElement.dataset.motion = level(); listeners.forEach(run => run()); };
+  system.addEventListener('change', apply);
+  document.documentElement.dataset.motion = level();
+  return {
+    get full() { return level() === 'full'; },
+    get off() { return level() === 'off'; },
+    get level() { return level(); },
+    choose(value) { choice = value; apply(); },
+    onChange(run) { listeners.push(run); }
+  };
+})();
 
 /* ---------- Fondo: polvo que flota y se acelera cuando gira la ruleta ---------- */
 const Backdrop = (() => {
@@ -59,17 +78,17 @@ const Backdrop = (() => {
   function update() {
     cancelAnimationFrame(frame);
     frame = 0;
-    if (!document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(loop);
+    if (!document.hidden && !Motion.off) frame = requestAnimationFrame(loop);
   }
   addEventListener('resize', resize);
   document.addEventListener('visibilitychange', update);
-  reducedMotion.addEventListener('change', update);
+  Motion.onChange(update);
   resize();
   update();
 
   return {
-    spin(on) { target = on ? 1 : 0; },
-    burst(color) { flashColor = color; flash = 1; },
+    spin(on) { target = !on ? 0 : Motion.full ? 1 : 0.25; },
+    burst(color) { if (Motion.full) { flashColor = color; flash = 1; } },
     redraw() { if (!frame) draw(last); }
   };
 })();
@@ -117,7 +136,7 @@ const Sound = (() => {
 const scrambles = new WeakMap();
 function scramble(el, text) {
   clearInterval(scrambles.get(el));
-  if (reducedMotion.matches) { el.textContent = text; return; }
+  if (Motion.off) { el.textContent = text; return; }
   const symbols = 'ABCDEFGHKLMNPRSTUVXZ0123456789/#';
   let shown = 0;
   const tick = () => {
@@ -144,7 +163,7 @@ function replay(el, name) {
 function addTilt(el) {
   if (!matchMedia('(hover: hover)').matches) return;
   el.addEventListener('pointermove', event => {
-    if (reducedMotion.matches) return;
+    if (!Motion.full) return;
     const rect = el.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width, y = (event.clientY - rect.top) / rect.height;
     const strength = Math.min(9, 1800 / rect.width);
@@ -157,7 +176,7 @@ function addTilt(el) {
 }
 
 function confettiBurst(big) {
-  if (!window.confetti || reducedMotion.matches) return;
+  if (!window.confetti || !Motion.full) return;
   const rect = document.getElementById('boards').getBoundingClientRect();
   confetti({
     particleCount: big ? 120 : 30, startVelocity: big ? 60 : 45, spread: big ? 110 : 75, ticks: 90, scalar: 0.9,

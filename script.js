@@ -1,6 +1,7 @@
 /*
   Lógica del randomizer.
-  data.js: objetos y mapas. challenges.js: retos. texts.js: textos. effects.js: fondo, sonidos y efectos.
+  data.js: objetos y mapas. challenges.js: retos. texts.js: textos.
+  effects.js: fondo, sonidos y efectos. official.js: contraseñas diarias y builds oficiales.
 */
 const SLOTS = ['operator', 'weapon', 'helmet', 'vest', 'rig', 'backpack'];
 const BAGS = ['rig', 'backpack'];
@@ -11,7 +12,7 @@ const HISTORY_SIZE = 5;
 const PAGE_URL = 'zeroytf.github.io/Delta-Force-Loadout-Randomizer-Fanpage';
 
 const $ = id => document.getElementById(id);
-const pick = list => list[Math.floor(Math.random() * list.length)];
+const pick = (list, random = Math.random) => list[Math.floor(random() * list.length)];
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /* ---------- Estado guardado en el navegador ---------- */
@@ -25,11 +26,13 @@ function save(key, value) {
 const settings = {
   lang: navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en',
   theme: 'dark', sounds: true, mode: 'solo',
-  red: false, bags: true, map: true, challenge: true,
-  operator: [], weapon: [], gear: [], level: [], // filtros elegidos; vacío = todo
+  motion: null, // null: según el sistema; 'full' u 'off': lo que eligió la persona
+  red: false, bags: true, build: true, map: true, challenge: true,
+  operator: [], weapon: [], price: [], gear: [], level: [], // filtros elegidos; vacío = todo
   players: ['', '', ''],
   ...load('df-settings', {})
 };
+Motion.choose(settings.motion);
 const saveSettings = () => save('df-settings', settings);
 const record = { streak: 0, best: 0, ...load('df-record', {}) };
 
@@ -40,53 +43,81 @@ const activeSlots = () => settings.bags ? SLOTS : SLOTS.filter(slot => !BAGS.inc
 const isSquad = () => settings.mode === 'squad';
 
 let spinning = false;
-let map = pick(LOADOUT.map);
 let challenge = { index: 0, owner: null }; // owner: jugador al que le toca, en escuadra
 let marked = null;                         // 'won' o 'lost' si ya se marcó el reto
 
 /* Objetos que pueden salir en una casilla con los filtros actuales */
 function pool(slot) {
   const available = LOADOUT[slot].filter(item => !item.off);
+  if (slot === 'map') return available;
   const filtered = available.filter(item => {
     if (slot === 'operator' || slot === 'weapon') return !settings[slot].length || settings[slot].includes(item.type);
     return !settings.gear.length || settings.gear.some(level => GEAR[level].includes(item.tier));
   });
   const allowed = filtered.filter(item => settings.red || item.tier !== RED);
-  return allowed.length ? allowed : filtered.length ? filtered : available;
+  const options = allowed.length ? allowed : filtered.length ? filtered : available;
+  if (slot !== 'weapon' || !settings.build || !settings.price.length) return options;
+  const priced = options.filter(item => Official.builds(item, settings.price).length);
+  return priced.length ? priced : options;
 }
 
-/* ---------- Tableros: uno por jugador ---------- */
+/* ---------- Casillas ---------- */
+function createSlot(board, slot, order) {
+  const el = document.createElement('article');
+  el.className = 'slot';
+  el.dataset.slot = slot;
+  el.style.setProperty('--i', order);
+  el.innerHTML = `
+    <div class="reel"><div class="strip"></div></div>
+    <div class="slot-info"><span class="label"></span><strong class="slot-name"></strong></div>
+    <div class="slot-tools">
+      <button class="tool reroll" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+      <button class="tool lock" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
+    </div>`;
+  el.querySelector('.lock').addEventListener('click', () => {
+    board.locked.has(slot) ? board.locked.delete(slot) : board.locked.add(slot);
+    renderSlot(board, slot);
+    renderSpinButton();
+  });
+  el.querySelector('.reroll').addEventListener('click', () => spin({ only: [{ board, slot }] }));
+  if (slot !== 'weapon') addTilt(el);
+  board.slots[slot] = el;
+  return el;
+}
+
+/* Un tablero por jugador */
 const boards = Array.from({ length: SQUAD_SIZE }, (_, index) => {
-  const board = { index, el: document.createElement('section'), slots: {}, current: {}, locked: new Set() };
+  const board = { index, el: document.createElement('section'), slots: {}, current: {}, locked: new Set(), build: null };
   board.el.className = 'board';
   board.el.innerHTML = '<input class="player" maxlength="18" autocomplete="off" spellcheck="false"><div class="grid"></div>';
   board.input = board.el.querySelector('.player');
   board.input.addEventListener('input', () => { settings.players[index] = board.input.value; saveSettings(); renderChallenge(); });
+  board.buildEl = document.createElement('div');
+  board.buildEl.className = 'build';
+  board.buildEl.innerHTML = `
+    <div class="build-text"><strong></strong><span class="label"></span></div>
+    <button class="icon-btn other" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+    <button class="btn small copy" type="button"><i class="fa-solid fa-copy" aria-hidden="true"></i> <span></span></button>`;
+  board.buildEl.querySelector('.other').addEventListener('click', () => { if (!spinning) { chooseBuild(board); addHistory(true); } });
+  board.buildEl.querySelector('.copy').addEventListener('click', () => copy(Official.codeText(board.build, settings.lang), t().codeCopied));
   SLOTS.forEach((slot, order) => {
-    const el = document.createElement('article');
-    el.className = 'slot';
-    el.dataset.slot = slot;
-    el.style.setProperty('--i', order + index * 2);
-    el.innerHTML = `
-      <div class="reel"><div class="strip"></div></div>
-      <div class="slot-info"><span class="label"></span><strong class="slot-name"></strong></div>
-      <div class="slot-tools">
-        <button class="tool reroll" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
-        <button class="tool lock" type="button"><i class="fa-solid" aria-hidden="true"></i></button>
-      </div>`;
-    el.querySelector('.lock').addEventListener('click', () => {
-      board.locked.has(slot) ? board.locked.delete(slot) : board.locked.add(slot);
-      renderSlot(board, slot);
-      renderSpinButton();
-    });
-    el.querySelector('.reroll').addEventListener('click', () => spin([{ board, slot }]));
-    addTilt(el);
-    board.slots[slot] = el;
-    board.el.querySelector('.grid').append(el);
+    board.el.querySelector('.grid').append(createSlot(board, slot, order + index * 2));
+    if (slot === 'weapon') board.el.querySelector('.grid').append(board.buildEl);
   });
   $('boards').append(board.el);
   return board;
 });
+
+/* El mapa es una casilla más, compartida por todos */
+const shared = { index: -1, slots: {}, current: {}, locked: new Set() };
+$('mission').prepend(createSlot(shared, 'map', 6));
+shared.codeEl = document.createElement('button');
+shared.codeEl.type = 'button';
+shared.codeEl.className = 'map-code';
+shared.codeEl.addEventListener('click', () => copy(passwordOf(shared.current.map), t().codeCopied));
+shared.slots.map.querySelector('.slot-info').append(shared.codeEl);
+const passwordOf = item => item && Official.data?.passwords[item.id];
+
 const activeBoards = () => isSquad() ? boards : boards.slice(0, 1);
 const playerName = index => settings.players[index].trim() || `${t().player} ${index + 1}`;
 
@@ -115,6 +146,12 @@ function renderSlot(board, slot, reveal = false) {
   lock.firstElementChild.className = `fa-solid ${isLocked ? 'fa-lock' : 'fa-lock-open'}`;
   reroll.title = t().reroll;
   reroll.setAttribute('aria-label', `${t().reroll}: ${t().slot[slot]}`);
+  if (slot === 'map') {
+    const code = !isSpinning && passwordOf(item);
+    shared.codeEl.hidden = !code;
+    shared.codeEl.textContent = code || '';
+    shared.codeEl.title = `${t().passwords}. ${t().copyCode}`;
+  }
 }
 
 function show(board, slot, item, reveal) {
@@ -122,6 +159,44 @@ function show(board, slot, item, reveal) {
   board.slots[slot].dataset.tier = item.tier || 0;
   board.slots[slot].querySelector('.strip').replaceChildren(cell(item));
   renderSlot(board, slot, reveal);
+}
+
+/* ---------- Builds: el arma cae normal y se transforma en la build ---------- */
+async function setBuild(board, build, animate) {
+  board.build = build;
+  board.buildEl.classList.remove('waiting');
+  renderBuild(board, animate);
+  const weapon = board.current.weapon, el = board.slots.weapon;
+  const image = build && await loadImage(build.image);
+  // Mientras cargaba pudo cambiar el arma, la build o empezar otro giro
+  if (board.build !== build || board.current.weapon !== weapon || el.classList.contains('spinning')) return;
+  el.querySelector('.strip').replaceChildren(cell({ image: image ? build.image : weapon.image }));
+  if (image && animate) replay(el, 'assemble');
+}
+function chooseBuild(board) {
+  const weapon = board.current.weapon;
+  if (!settings.build || !weapon) return setBuild(board, null);
+  const priced = Official.builds(weapon, settings.price);
+  const options = priced.length ? priced : Official.builds(weapon);
+  const others = options.filter(build => build !== board.build);
+  return setBuild(board, pick(others.length ? others : options) || null, true);
+}
+function renderBuild(board, animate) {
+  const { buildEl: el, build } = board;
+  el.hidden = !settings.build || !board.current.weapon || !Official.data;
+  if (el.hidden) return;
+  el.classList.toggle('empty', !build);
+  el.querySelector('strong').textContent = build ? build.name : t().noBuild;
+  const tags = build ? Official.tags(build, settings.lang).slice(0, 2).join(', ') : '';
+  el.querySelector('.label').textContent = build ? `${t().cost} ${build.price.toLocaleString('en-US')}. ${t().by} ${build.author}. ${tags}` : '';
+  el.querySelector('.label').title = tags;
+  el.querySelector('.copy span').textContent = t().copyCode;
+  const other = el.querySelector('.other');
+  other.title = t().otherBuild;
+  other.setAttribute('aria-label', t().otherBuild);
+  other.hidden = !build || Official.builds(board.current.weapon).length < 2;
+  el.querySelector('.copy').hidden = !build;
+  if (animate) replay(el, 'reveal');
 }
 
 /* ---------- Imágenes: solo giran las que ya cargaron, así no hay casillas vacías ---------- */
@@ -142,12 +217,15 @@ function loadImage(src) {
 /* ---------- Giro ---------- */
 async function spinSlot({ board, slot, item, duration }) {
   const el = board.slots[slot], strip = el.querySelector('.strip');
-  const candidates = Array.from({ length: isSquad() ? 11 : 15 }, () => pick(pool(slot)));
+  const count = isSquad() ? 13 : 20, options = pool(slot);
+  const candidates = Array.from({ length: count }, () => pick(options));
   await Promise.race([Promise.all([item, ...candidates].map(x => loadImage(x.image))), wait(1500)]);
-  const filler = candidates.filter(x => loadedImages.has(x.image));
+  // Con internet lento, completa la tira con cualquier imagen que ya esté lista
+  const ready = LOADOUT[slot].filter(x => loadedImages.has(x.image));
+  const filler = ready.length ? candidates.map(x => loadedImages.has(x.image) ? x : pick(ready)) : [];
   let animation;
 
-  if (!reducedMotion.matches && filler.length) {
+  if (!Motion.off && filler.length) {
     strip.append(...filler.map(cell), cell(item));
     const end = (strip.children.length - 1) * 100;
     el.classList.add('fast');
@@ -161,42 +239,47 @@ async function spinSlot({ board, slot, item, duration }) {
     // El tiempo límite evita que se quede girando si la pestaña está en segundo plano
     await Promise.race([animation.finished, wait(duration + 400)]);
   }
-  el.classList.remove('spinning', 'fast');
+  el.classList.remove('spinning', 'fast', 'assemble');
   show(board, slot, item, true);
+  if (slot === 'weapon') chooseBuild(board);
   animation?.cancel();
   replay(el, 'landed');
   Sound.land(item.tier);
   if (item.tier === RED) {
     Backdrop.burst('255,60,60');
-    replay($('app'), 'shake');
+    if (Motion.full) replay($('app'), 'shake');
   }
 }
 
-function roll(targets) {
+function roll(targets, preset) {
   // En la escuadra no se repite operador
   const taken = new Set(activeBoards()
     .filter(board => board.current.operator && !targets.some(x => x.board === board && x.slot === 'operator'))
     .map(board => board.current.operator));
   return targets.map(({ board, slot }) => {
-    let options = pool(slot);
-    const fresh = options.filter(item => item !== board.current[slot] && !taken.has(item));
+    const options = pool(slot);
     const free = options.filter(item => !taken.has(item));
-    const item = pick(fresh.length ? fresh : free.length ? free : options);
+    const fresh = free.filter(item => item !== board.current[slot]);
+    const item = preset?.[slot] || pick(fresh.length ? fresh : free.length ? free : options);
     if (slot === 'operator') taken.add(item);
-    const order = activeSlots().indexOf(slot);
-    const duration = targets.length === 1 ? 1300 : isSquad() ? 1200 + board.index * 420 + order * 130 : 1300 + order * 260;
+    const order = slot === 'map' ? 6 : SLOTS.indexOf(slot);
+    const duration = targets.length === 1 ? 1700 : isSquad() ? 1700 + Math.max(0, board.index) * 480 + order * 150 : 1700 + order * 300;
     return { board, slot, item, duration };
   });
 }
 
-async function spin(only) {
-  const targets = only || activeBoards().flatMap(board =>
-    activeSlots().filter(slot => !board.locked.has(slot)).map(slot => ({ board, slot })));
+/* only: girar solo esas casillas. preset: resultado ya decidido (loadout del día) */
+async function spin({ only, preset } = {}) {
+  const everything = [
+    ...activeBoards().flatMap(board => activeSlots().map(slot => ({ board, slot }))),
+    ...(settings.map ? [{ board: shared, slot: 'map' }] : [])
+  ];
+  const targets = only || everything.filter(({ board, slot }) => !board.locked.has(slot));
   if (spinning || !targets.length) return;
   spinning = true;
   if (location.hash) window.history.replaceState(null, '', location.pathname + location.search);
 
-  const results = roll(targets);
+  const results = roll(targets, preset);
   const longest = Math.max(...results.map(x => x.duration));
   $('btn-spin').style.setProperty('--spin', `${longest}ms`);
   document.body.classList.add('is-spinning');
@@ -204,41 +287,68 @@ async function spin(only) {
   for (const { board, slot } of targets) {
     board.slots[slot].classList.remove('landed');
     board.slots[slot].classList.add('spinning');
+    if (slot === 'weapon') board.buildEl.classList.add('waiting');
     renderSlot(board, slot);
   }
   Backdrop.spin(!only);
-  Sound.reel(longest);
+  Sound.reel(Motion.off ? 0 : longest);
   await Promise.all(results.map(spinSlot));
 
-  // Rig y mochila tienen un valor aunque estén ocultos, para el historial y los enlaces
-  for (const board of activeBoards()) for (const slot of SLOTS) if (!board.current[slot]) show(board, slot, pick(pool(slot)));
-  if (!only) newMap();
-  if (!only || !fits(CHALLENGES[challenge.index])) newChallenge();
+  // Lo que está oculto también tiene un valor, para el historial y los enlaces
+  fillHidden();
+  if (preset) setChallenge(preset.challenge, true);
+  else if (!only || !fits(CHALLENGES[challenge.index])) newChallenge();
   Backdrop.spin(false);
   document.body.classList.remove('is-spinning');
   spinning = false;
   renderSpinButton();
+  renderToday();
   addHistory();
   $('announce').textContent = describe();
   const red = results.some(x => x.item.tier === RED);
   if (red) replay($('avatar'), 'jump');
   if (red || !only) confettiBurst(red);
 }
-
-/* ---------- Mapa y retos ---------- */
-function newMap() {
-  map = pick(LOADOUT.map.filter(other => other !== map));
-  renderMap(true);
+function fillHidden() {
+  for (const board of activeBoards()) for (const slot of SLOTS) if (!board.current[slot]) show(board, slot, pick(pool(slot)));
+  if (!shared.current.map) show(shared, 'map', pick(pool('map')));
 }
+
+/* Loadout del día: la fecha decide el resultado, así sale igual para todos */
+function daily() {
+  if (spinning) return;
+  let seed = [...new Date().toISOString().slice(0, 10)].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619), 2166136261);
+  const random = () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+  const preset = {};
+  for (const slot of [...SLOTS, 'map']) preset[slot] = pick(LOADOUT[slot].filter(item => !item.off && item.tier !== RED), random);
+  const possible = CHALLENGES.filter(item => !item.squad && item.build === undefined && suits(item, { current: preset }));
+  preset.challenge = CHALLENGES.indexOf(pick(possible, random));
+  if (isSquad()) set('mode', 'solo');
+  boards[0].locked.clear();
+  shared.locked.clear();
+  SLOTS.forEach(slot => { boards[0].current[slot] ??= preset[slot]; });
+  render();
+  $('boards').scrollIntoView({ block: 'nearest', behavior: Motion.off ? 'auto' : 'smooth' });
+  spin({ preset });
+}
+
+/* ---------- Retos ---------- */
+const suits = (item, { current, build }) =>
+  (!item.op || item.op.includes(current.operator.id)) &&
+  (!item.weapon || item.weapon.includes(current.weapon.type)) &&
+  (!item.auto || current.weapon.auto) &&
+  (item.build === undefined || item.build === Boolean(build));
 
 /* Jugador al que le sirve el reto; -1 si no le sirve a nadie */
 function ownerOf(item) {
-  return activeBoards().findIndex(({ current }) =>
-    (!item.op || item.op.includes(current.operator.id)) &&
-    (!item.weapon || item.weapon.includes(current.weapon.type)) &&
-    (!item.auto || current.weapon.auto));
+  return activeBoards().findIndex(board => suits(item, board));
 }
-const isPersonal = item => Boolean(item.op || item.weapon || item.auto);
+const isPersonal = item => Boolean(item.op || item.weapon || item.auto || item.build !== undefined);
 const fits = item => (!item.squad || isSquad()) && ownerOf(item) >= 0;
 
 function newChallenge() {
@@ -247,10 +357,13 @@ function newChallenge() {
   const options = byLevel.length ? byLevel : possible;
   // Más de la mitad de las veces, un reto hecho para tu operador o tu arma
   const personal = options.filter(isPersonal), general = options.filter(item => !isPersonal(item));
-  const item = pick(!general.length || (personal.length && Math.random() < 0.6) ? personal : general);
-  challenge = { index: CHALLENGES.indexOf(item), owner: isPersonal(item) ? ownerOf(item) : null };
+  setChallenge(CHALLENGES.indexOf(pick(!general.length || (personal.length && Math.random() < 0.6) ? personal : general)), true);
+}
+function setChallenge(index, animate) {
+  const item = CHALLENGES[index];
+  challenge = { index, owner: isPersonal(item) ? Math.max(0, ownerOf(item)) : null };
   marked = null;
-  renderChallenge(true);
+  renderChallenge(animate);
 }
 function challengeText() {
   const item = CHALLENGES[challenge.index], text = item[settings.lang];
@@ -266,12 +379,6 @@ function mark(result) {
   toast(result === 'won' ? t().wonMessage : t().lostMessage);
   renderChallenge();
 }
-function renderMap(animate) {
-  $('map').hidden = !settings.map;
-  $('map-image').src = map.image;
-  (animate ? scramble : setText)($('map-name'), nameOf(map));
-  if (animate) replay($('map'), 'reveal');
-}
 function renderChallenge(animate) {
   const { level } = CHALLENGES[challenge.index];
   $('challenge').hidden = !settings.challenge;
@@ -286,8 +393,8 @@ function renderChallenge(animate) {
 
 /* ---------- Guardar y mostrar un resultado completo ---------- */
 const snapshot = () => ({
-  boards: activeBoards().map(({ current }) => Object.fromEntries(SLOTS.map(slot => [slot, current[slot].id]))),
-  map: map.id, challenge: challenge.index
+  boards: activeBoards().map(({ current, build }) => ({ ...Object.fromEntries(SLOTS.map(slot => [slot, current[slot].id])), build: build?.code })),
+  map: shared.current.map.id, challenge: challenge.index
 });
 const isValid = entry => [1, SQUAD_SIZE].includes(entry?.boards?.length) && entry.boards.every(ids => ids && SLOTS.every(slot => find(slot, ids[slot])));
 
@@ -298,18 +405,19 @@ function showEntry(entry) {
       show(boards[i], slot, find(slot, ids[slot]));
       replay(boards[i].slots[slot], 'landed');
     }
+    const build = settings.build && Official.find(ids.build);
+    build ? setBuild(boards[i], build) : chooseBuild(boards[i]);
   });
-  map = find('map', entry.map) || map;
+  show(shared, 'map', find('map', entry.map) || pick(pool('map')));
+  replay(shared.slots.map, 'landed');
   const item = CHALLENGES[entry.challenge];
-  marked = null;
-  if (item && fits(item)) challenge = { index: CHALLENGES.indexOf(item), owner: isPersonal(item) ? ownerOf(item) : null };
-  else newChallenge();
+  item && fits(item) ? setChallenge(CHALLENGES.indexOf(item)) : newChallenge();
   render();
 }
 
 let history = [].concat(load('df-history-2', [])).filter(isValid);
-function addHistory() {
-  history = [snapshot(), ...history].slice(0, HISTORY_SIZE);
+function addHistory(replaceLast) {
+  history = [snapshot(), ...history.slice(replaceLast ? 1 : 0)].slice(0, HISTORY_SIZE);
   save('df-history-2', history);
   renderHistory();
 }
@@ -338,7 +446,7 @@ function renderHistory() {
       if (spinning) return;
       showEntry(entry);
       saveSettings();
-      $('boards').scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+      $('boards').scrollIntoView({ block: 'nearest', behavior: Motion.off ? 'auto' : 'smooth' });
     });
     li.append(button);
     return li;
@@ -349,23 +457,29 @@ function renderHistory() {
 function describe() {
   const lines = activeBoards().flatMap(board => [
     ...(isSquad() ? [`${playerName(board.index)}:`] : []),
-    ...activeSlots().map(slot => `${t().slot[slot]}: ${nameOf(board.current[slot])}`)
+    ...activeSlots().flatMap(slot => [
+      `${t().slot[slot]}: ${nameOf(board.current[slot])}`,
+      ...(slot === 'weapon' && board.build ? [`${t().build}: ${Official.codeText(board.build, settings.lang)}`] : [])
+    ])
   ]);
-  if (settings.map) lines.push(`${t().map}: ${nameOf(map)}`);
+  if (settings.map) lines.push(`${t().slot.map}: ${nameOf(shared.current.map)}`);
   if (settings.challenge) lines.push(`${t().challenge}: ${challengeText()}`);
   return lines.join('\n');
 }
 function shareHash() {
   const entry = snapshot();
   const params = SLOTS.map(slot => `${slot}=${entry.boards.map(ids => ids[slot]).join(',')}`);
+  const builds = entry.boards.map(ids => ids.build || '');
+  if (builds.some(Boolean)) params.push(`build=${builds.join(',')}`);
   return `#${params.join('&')}&map=${entry.map}&challenge=${entry.challenge}`;
 }
 function readHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   if (!params.has('operator')) return null;
   const values = Object.fromEntries(SLOTS.map(slot => [slot, (params.get(slot) || '').split(',')]));
+  const builds = (params.get('build') || '').split(',');
   const entry = {
-    boards: values.operator.map((_, i) => Object.fromEntries(SLOTS.map(slot => [slot, values[slot][i]]))),
+    boards: values.operator.map((_, i) => ({ ...Object.fromEntries(SLOTS.map(slot => [slot, values[slot][i]])), build: builds[i] })),
     map: params.get('map'), challenge: params.get('challenge')
   };
   return isValid(entry) ? entry : null;
@@ -377,13 +491,77 @@ async function share() {
     try { await navigator.share({ text, url }); return; }
     catch (error) { if (error.name === 'AbortError') return; }
   }
-  try {
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-    toast(t().copied);
-  } catch {
+  if (!await copy(`${text}\n${url}`, t().copied)) {
     window.history.replaceState(null, '', url);
     toast(t().shareFailed);
   }
+}
+async function copy(text, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch { // navegadores viejos o sin permiso
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    document.body.append(area);
+    area.select();
+    const done = document.execCommand('copy');
+    area.remove();
+    if (!done) return false;
+  }
+  toast(message);
+  return true;
+}
+
+/* ---------- Hoy en Operaciones ---------- */
+function renderToday() {
+  const { data } = Official;
+  $('btn-daily').title = t().dailyHint;
+  $('today-data').hidden = !data;
+  if (!data) return;
+  const minutes = Math.round((Date.now() - new Date(data.checked)) / 60000);
+  const ago = new Intl.RelativeTimeFormat(settings.lang, { numeric: 'auto' });
+  const status = $('today-status'), stale = minutes > 26 * 60;
+  status.classList.toggle('stale', stale);
+  status.textContent = stale ? t().stale
+    : `${t().checked} ${minutes < 60 ? ago.format(-Math.max(1, minutes), 'minute') : ago.format(-Math.round(minutes / 60), 'hour')}. `;
+  if (!stale) {
+    const link = document.createElement('a');
+    link.href = `https://www.playdeltaforce.com/events/hq/${settings.lang === 'es' ? 'es/' : ''}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = t().source;
+    status.append(link);
+  }
+  $('codes').replaceChildren(...LOADOUT.map.filter(passwordOf).map(item => {
+    const tile = document.createElement('button'), image = document.createElement('img');
+    tile.type = 'button';
+    tile.className = 'code';
+    tile.classList.toggle('current', settings.map && item === shared.current.map);
+    tile.title = t().copyCode;
+    image.src = item.image;
+    image.alt = '';
+    tile.append(image, ...[['span', nameOf(item)], ['strong', passwordOf(item)], ['small', item.door[settings.lang]]].map(([tag, text]) => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      return el;
+    }));
+    tile.addEventListener('click', () => copy(passwordOf(item), t().codeCopied));
+    return tile;
+  }));
+  $('crafts').replaceChildren(...data.crafts.map(craft => {
+    const li = document.createElement('li'), image = document.createElement('img'), text = document.createElement('div');
+    const name = document.createElement('strong'), income = document.createElement('span');
+    li.dataset.tier = craft.grade;
+    image.src = craft.image;
+    image.alt = '';
+    const label = craft.name[settings.lang];
+    name.textContent = label[0].toUpperCase() + label.slice(1);
+    income.textContent = `${craft.income.toLocaleString('en-US')} ${t().perHour}`;
+    text.append(name, income);
+    li.append(image, text);
+    return li;
+  }));
 }
 
 /* ---------- Guardar como imagen ---------- */
@@ -474,10 +652,16 @@ async function drawImage() {
     const { current } = boards[0], gw = (1120 - (gear.length - 1) * 14) / gear.length;
     await box(current.operator, 'operator', 40, 136, 386, 644, true);
     await box(current.weapon, 'weapon', 440, 136, 1120, 330, true);
+    if (boards[0].build) {
+      ctx.textAlign = 'right';
+      text(`${t().build}: ${boards[0].build.name}`, 1540, 409, 17, { weight: 400, color: '#a9a9b5', max: 700 });
+      text(boards[0].build.code, 1540, 442, 24, { color: '#c39bff', max: 700 });
+      ctx.textAlign = 'left';
+    }
     for (const [k, slot] of gear.entries()) await box(current[slot], slot, 440 + k * (gw + 14), 480, gw, 300);
   }
   if (settings.challenge) text(`${t().challenge}: ${challengeText()}`, 40, 834, 25, { max: 1520 });
-  const footer = settings.map ? `${t().map}: ${nameOf(map)}` : '';
+  const footer = settings.map ? `${t().slot.map}: ${nameOf(shared.current.map)}` : '';
   text(footer, 40, 872, 21, { color: '#c39bff' });
   ctx.textAlign = 'right';
   text(PAGE_URL, 1560, 872, 19, { weight: 400, color: '#a9a9b5' });
@@ -507,17 +691,18 @@ async function saveImage() {
 }
 
 let toastTimer;
-function toast(message) {
+function toast(message, time = 2400) {
   $('toast').textContent = message;
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2400);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), time);
 }
 
 /* ---------- Filtros ---------- */
 const FILTERS = {
   operator: { values: [...new Set(LOADOUT.operator.map(item => item.type))], label: value => t().type[value] },
   weapon: { values: [...new Set(LOADOUT.weapon.map(item => item.type))], label: value => t().type[value] },
+  price: { values: Official.prices, label: value => t().type[value] },
   gear: { values: Object.keys(GEAR), label: value => t().type[value] },
   level: { values: ['1', '2', '3'], label: value => t().level[value] }
 };
@@ -553,7 +738,7 @@ function renderFilterCount() {
 
 /* ---------- Pintar todo ---------- */
 function renderSpinButton() {
-  const free = activeBoards().some(board => activeSlots().some(slot => !board.locked.has(slot)));
+  const free = activeBoards().some(board => activeSlots().some(slot => !board.locked.has(slot))) || (settings.map && !shared.locked.has('map'));
   $('btn-spin').disabled = spinning || !free;
   $('spin-text').textContent = spinning ? t().spinning : free ? t().spin : t().allLocked;
 }
@@ -575,9 +760,9 @@ function render() {
   setToggle('btn-lang', t().language);
   $('btn-lang').textContent = settings.lang === 'es' ? 'EN' : 'ES';
   setToggle('btn-theme', t().theme, undefined, settings.theme === 'dark' ? 'fa-sun' : 'fa-moon');
+  setToggle('btn-motion', t().motion, Motion.full);
   setToggle('btn-sounds', t().sounds, settings.sounds, settings.sounds ? 'fa-volume-high' : 'fa-volume-xmark');
   setToggle('btn-music', t().music, !$('bg-music').paused);
-  setToggle('btn-map', t().newMap);
   setToggle('btn-challenge', t().newChallenge);
   $('btn-red').setAttribute('aria-pressed', settings.red);
   $('red-text').textContent = settings.red ? t().redOn : t().redOff;
@@ -591,11 +776,14 @@ function render() {
     board.input.setAttribute('aria-label', `${t().playerName} ${board.index + 1}`);
     for (const slot of BAGS) board.slots[slot].hidden = !settings.bags;
     for (const slot of SLOTS) renderSlot(board, slot);
+    renderBuild(board);
   }
+  shared.slots.map.hidden = !settings.map;
+  renderSlot(shared, 'map');
   Object.keys(FILTERS).forEach(renderChips);
   renderFilterCount();
-  renderMap();
   renderChallenge();
+  renderToday();
   renderHistory();
   renderSpinButton();
   Backdrop.redraw();
@@ -610,7 +798,7 @@ function setMode(mode) {
   set('mode', mode);
   // Los compañeros nuevos entran girando; el primer jugador conserva lo suyo
   const missing = activeBoards().filter(board => !board.current.operator);
-  if (missing.length) spin(missing.flatMap(board => activeSlots().map(slot => ({ board, slot }))));
+  if (missing.length) spin({ only: missing.flatMap(board => activeSlots().map(slot => ({ board, slot }))) });
   else newChallenge();
 }
 
@@ -619,7 +807,7 @@ document.addEventListener('click', event => { if (event.target.closest('button')
 $('btn-spin').addEventListener('click', () => spin());
 $('btn-share').addEventListener('click', share);
 $('btn-image').addEventListener('click', saveImage);
-$('btn-map').addEventListener('click', () => { if (!spinning) newMap(); });
+$('btn-daily').addEventListener('click', daily);
 $('btn-challenge').addEventListener('click', () => { if (!spinning) newChallenge(); });
 $('btn-won').addEventListener('click', () => mark('won'));
 $('btn-lost').addEventListener('click', () => mark('lost'));
@@ -629,13 +817,26 @@ $('btn-theme').addEventListener('click', () => set('theme', settings.theme === '
 $('btn-sounds').addEventListener('click', () => set('sounds', !settings.sounds));
 document.querySelectorAll('[data-mode]').forEach(el => el.addEventListener('click', () => setMode(el.dataset.mode)));
 document.querySelectorAll('[data-setting]').forEach(el =>
-  el.addEventListener('click', () => { if (!spinning) set(el.dataset.setting, !settings[el.dataset.setting]); }));
+  el.addEventListener('click', () => {
+    if (spinning) return;
+    set(el.dataset.setting, !settings[el.dataset.setting]);
+    if (el.dataset.setting !== 'build') return;
+    boards.forEach(board => { if (board.current.weapon) chooseBuild(board); });
+    if (!fits(CHALLENGES[challenge.index])) newChallenge();
+  }));
+$('btn-motion').addEventListener('click', () => {
+  settings.motion = Motion.full ? 'off' : 'full';
+  Motion.choose(settings.motion);
+  toast(Motion.full ? t().motionFull : t().motionOff);
+  saveSettings();
+  render();
+});
 $('btn-filters').addEventListener('click', () => {
   const open = $('drawer').inert;
   $('drawer').inert = !open;
   $('drawer').classList.toggle('open', open);
   $('btn-filters').setAttribute('aria-expanded', open);
-  if (open) setTimeout(() => $('drawer').scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' }), 320);
+  if (open) setTimeout(() => $('drawer').scrollIntoView({ block: 'nearest', behavior: Motion.off ? 'auto' : 'smooth' }), 320);
 });
 $('btn-music').addEventListener('click', () => {
   const music = $('bg-music');
@@ -650,9 +851,24 @@ document.addEventListener('keydown', event => {
 });
 
 /* ---------- Inicio ---------- */
-const shared = readHash();
-if (shared) showEntry(shared);
-else { render(); spin(); }
+Official.onChange(() => {
+  if (spinning) return; // al terminar el giro se pinta todo
+  boards.forEach(board => { if (board.current.weapon && !board.build) chooseBuild(board); });
+  renderSlot(shared, 'map');
+  renderToday();
+});
+setInterval(renderToday, 60000);
+
+render();
+Promise.race([Official.ready, wait(1500)]).then(() => {
+  const entry = readHash();
+  entry ? showEntry(entry) : spin();
+  // Aviso único para quien tiene apagadas las animaciones en su sistema
+  if (Motion.level === 'soft' && !load('df-motion-note', false)) {
+    save('df-motion-note', true);
+    toast(t().motionSoft, 7000);
+  }
+});
 
 // Con la página ya lista, baja el resto de imágenes para que los giros sean fluidos
 addEventListener('load', () => setTimeout(async () => {
